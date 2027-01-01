@@ -27,6 +27,9 @@
   /* Tons tirados da paleta, para textos, bordas e folhas brancas. */
   --painel-claro: #20535f;
   --borda: #557983;
+  /* O fundo começa no azul-petróleo, em cima, e vai escurecendo até embaixo. */
+  --fundo-escuro: #04141a;
+  --degrade: linear-gradient(165deg, var(--fundo), #081f26 45%, var(--fundo-escuro));
   --menta-clara: #b3eee1;    /* o botão com o mouse em cima */
   --texto: #ecf7f5;
   --texto-suave: #a8c6cb;
@@ -53,7 +56,7 @@
 html { scrollbar-color: var(--borda) transparent; }
 body {
   margin: 0;
-  background: var(--fundo);
+  background: var(--degrade) fixed var(--fundo-escuro);  /* fixed: o degradê fica parado quando a página rola */
   color: var(--texto);
   font: 1rem/1.5 var(--letra);
 }

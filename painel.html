@@ -18,7 +18,7 @@
   .alto .nota { flex: 1; }
 
   /* --- os marcadores: escolher um assunto */
-  .marcadores { position: sticky; z-index: 3; top: 0; display: flex; gap: .3rem; margin: 1.1rem -1.5rem 0; padding: .6rem 1.5rem; overflow-x: auto; background: var(--fundo); scrollbar-width: none; }
+  .marcadores { position: sticky; z-index: 3; top: 0; display: flex; gap: .3rem; margin: 1.1rem -1.5rem 0; padding: .6rem 1.5rem; overflow-x: auto; background: var(--degrade) fixed; scrollbar-width: none; }
   .marcadores button, .bloco { --traco: .5em; }  /* na amostra pequena, o sublinhado é mais grosso */
   .marcadores button { display: flex; flex: 1 0 auto; gap: .6rem; align-items: center; justify-content: center; padding: .7rem 1rem; border: 0; border-radius: .9em .35em .8em .25em; background: var(--painel); transition: background .2s, color .2s; }
   .marcadores button::before { content: ""; width: .6rem; height: 1.25rem; border-radius: 2px 3px 1px 3px; background: var(--marca); transform: skewX(-9deg); }
@@ -80,7 +80,7 @@
   .lado .principal { margin-top: 1.1rem; }
 
   /* --- o leitor: os dados de um lado, o contrato marcado do outro */
-  #leitor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fundo); color: var(--texto); }
+  #leitor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--degrade); color: var(--texto); }
   html:has(dialog[open]) { overflow: hidden; }
   #leitor[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); animation: abrir .3s cubic-bezier(.2, .8, .3, 1); }
   @keyframes abrir { from { transform: translateY(3rem); opacity: 0; } }
@@ -91,7 +91,7 @@
   .topo button:hover:enabled { background: var(--painel-claro); }
   .topo button:disabled { cursor: default; opacity: .45; }
   .topo .folhear { display: flex; gap: .5rem; align-items: center; font-variant-numeric: tabular-nums; }
-  #leitor .marcadores { position: static; margin: 0; padding: .6rem 1.5rem .9rem; }
+  #leitor .marcadores { position: static; margin: 0; background: none; padding: .6rem 1.5rem .9rem; }
   #leitor .marcadores button { flex: 0 0 auto; padding: .5rem .9rem; }
   .paginas { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); min-height: 0; }
   #dados-do-contrato { display: grid; gap: 1.6rem; align-content: start; padding: .5rem 1.5rem 3rem; overflow: auto; overscroll-behavior: contain; }
