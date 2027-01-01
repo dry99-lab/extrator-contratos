@@ -1,0 +1,61 @@
+{
+  "leia_antes": [
+    "Este é um EXEMPLO para você revisar. Não é uma regra da lei.",
+    "Em 'obrigatorias', escreva as cláusulas que cada tipo de contrato precisa ter.",
+    "Em 'como_reconhecer', escreva as palavras que ajudam a encontrar cada cláusula:",
+    "  titulo: palavras que aparecem no título da cláusula.",
+    "  texto: frases que, sozinhas, já mostram que a cláusula existe.",
+    "  pista: palavras que só levantam a suspeita. O programa responde 'confira'.",
+    "Não precisa se preocupar com acentos nem maiúsculas.",
+    "A cláusula 'Partes' é especial: o programa confere se achou pelo menos duas pessoas."
+  ],
+  "obrigatorias": {
+    "Aluguel": ["Partes", "Objeto", "Valor", "Prazo", "Multa", "Rescisão", "Proteção de dados", "Foro"],
+    "Prestação de serviços": ["Partes", "Objeto", "Valor", "Prazo", "Multa", "Rescisão", "Proteção de dados", "Foro"],
+    "Compra e venda": ["Partes", "Objeto", "Valor", "Prazo", "Entrega", "Multa", "Rescisão", "Proteção de dados", "Foro"],
+    "Honorários": ["Partes", "Objeto", "Valor", "Prazo", "Multa", "Rescisão", "Proteção de dados", "Foro"],
+    "Outro": ["Partes", "Objeto", "Valor", "Prazo", "Multa", "Rescisão", "Proteção de dados", "Foro"]
+  },
+  "como_reconhecer": {
+    "Objeto": {
+      "titulo": ["objeto"],
+      "texto": ["tem por objeto", "tem como objeto", "objeto deste contrato", "objeto do contrato", "constitui objeto"],
+      "pista": ["prestará serviços", "prestará os serviços", "dá em locação", "vende ao", "vende à"]
+    },
+    "Valor": {
+      "titulo": ["valor", "preço", "aluguel", "pagamento", "honorários", "remuneração"],
+      "texto": ["valor total", "valor global", "valor mensal", "preço total", "aluguel mensal", "pagará R$"],
+      "pista": ["R$"]
+    },
+    "Prazo": {
+      "titulo": ["prazo", "vigência", "duração"],
+      "texto": ["prazo indeterminado", "prazo de vigência", "prazo da locação", "vigorará", "terá vigência"],
+      "pista": ["prazo de"]
+    },
+    "Entrega": {
+      "titulo": ["entrega"],
+      "texto": ["prazo de entrega", "entregará"],
+      "pista": ["entrega", "entregar"]
+    },
+    "Multa": {
+      "titulo": ["multa", "multas", "penalidade", "penalidades"],
+      "texto": ["multa de", "de multa", "multa moratória", "multa compensatória", "multa contratual", "sem multa", "cláusula penal"],
+      "pista": ["multa"]
+    },
+    "Rescisão": {
+      "titulo": ["rescisão", "distrato", "desistência", "extinção", "encerramento"],
+      "texto": ["rescindir", "rescindido", "rescisão deste contrato", "rescisão do contrato"],
+      "pista": ["rescisão", "encerrar"]
+    },
+    "Proteção de dados": {
+      "titulo": ["proteção de dados", "dados pessoais", "LGPD", "privacidade"],
+      "texto": ["dados pessoais", "LGPD", "proteção de dados", "13.709"],
+      "pista": ["sigilo", "confidencialidade"]
+    },
+    "Foro": {
+      "titulo": ["foro"],
+      "texto": ["eleito o foro", "elegem o foro", "foro da comarca", "foro de"],
+      "pista": ["comarca"]
+    }
+  }
+}

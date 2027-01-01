@@ -1,0 +1,91 @@
+"""Confere se o contrato tem as cláusulas da sua lista de obrigatórias.
+
+A lista fica em clausulas_obrigatorias.json, que você pode editar.
+"""
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from regras.texto import simplificar
+
+ARQUIVO = Path(__file__).resolve().parent.parent / "clausulas_obrigatorias.json"
+ENCONTRADA, CONFIRA, NAO_ENCONTRADA = "encontrada", "confira", "não encontrada"
+EM_BRANCO = re.compile(r"\w[^_]*_{3,}|_{3,}[^_]*\w")
+
+
+class ErroNaLista(Exception):
+    """O arquivo de cláusulas tem um erro. A mensagem explica onde."""
+
+
+@dataclass
+class ClausulaObrigatoria:
+    nome: str
+    situacao: str
+    trecho: str = ""
+
+
+def ler_lista(caminho=ARQUIVO):
+    try:
+        lista = json.loads(Path(caminho).read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as erro:
+        raise ErroNaLista(
+            f"Há um erro de digitação em {Path(caminho).name}, perto da linha {erro.lineno}. "
+            "Confira se não falta ou sobra uma vírgula ou aspas."
+        ) from erro
+    except OSError as erro:
+        raise ErroNaLista(f"Não encontrei o arquivo {Path(caminho).name}.") from erro
+
+    if not isinstance(lista, dict) or "Outro" not in lista.get("obrigatorias", {}):
+        raise ErroNaLista(f'Em {Path(caminho).name}, falta a parte "obrigatorias" com a lista "Outro".')
+    for tipo, nomes in lista["obrigatorias"].items():
+        for nome in nomes:
+            if nome != "Partes" and nome not in lista.get("como_reconhecer", {}):
+                raise ErroNaLista(
+                    f'A cláusula "{nome}", da lista "{tipo}", não está em "como_reconhecer". '
+                    "Escreva lá as palavras que ajudam a encontrá-la."
+                )
+    return lista
+
+
+def conferir_clausulas(clausulas, tipo, partes, lista):
+    nomes = lista["obrigatorias"].get(tipo) or lista["obrigatorias"]["Outro"]
+    return [
+        _conferir_partes(partes) if nome == "Partes" else _conferir(nome, lista["como_reconhecer"][nome], clausulas)
+        for nome in nomes
+    ]
+
+
+def _conferir_partes(partes):
+    situacao = ENCONTRADA if len(partes) >= 2 else CONFIRA if partes else NAO_ENCONTRADA
+    return ClausulaObrigatoria("Partes", situacao, "; ".join(f"{p.papel}: {p.nome}" for p in partes))
+
+
+def _conferir(nome, palavras, clausulas):
+    titulo, texto, pista = (_montar_busca(palavras.get(parte, [])) for parte in ("titulo", "texto", "pista"))
+    duvida = ""
+    for clausula in clausulas:
+        if titulo and titulo.search(simplificar(clausula.titulo)):
+            corpo = " ".join(clausula.paragrafos)
+            if not corpo:
+                duvida = duvida or f"{clausula.titulo}: só tem o título"
+            elif any(EM_BRANCO.search(p) for p in clausula.paragrafos):
+                duvida = duvida or f"{clausula.titulo}: {corpo}"
+            else:
+                return ClausulaObrigatoria(nome, ENCONTRADA, f"{clausula.titulo}: {corpo}")
+    for busca, situacao in ((texto, ENCONTRADA), (None, None), (pista, CONFIRA)):
+        if busca is None and duvida:
+            break
+        for clausula in clausulas:
+            for frase in clausula.frases() if busca else []:
+                if busca.search(simplificar(frase)):
+                    return ClausulaObrigatoria(nome, situacao, frase)
+    return ClausulaObrigatoria(nome, CONFIRA if duvida else NAO_ENCONTRADA, duvida)
+
+
+def _montar_busca(frases):
+    """Transforma a lista de palavras em uma busca que ignora acentos."""
+    if not frases:
+        return None
+    return re.compile("|".join(rf"(?<!\w){re.escape(simplificar(frase))}(?!\w)" for frase in frases))
