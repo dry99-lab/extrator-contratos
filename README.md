@@ -1,8 +1,36 @@
 # Extrator de dados de contratos
 
-Lê vários contratos de uma vez e mostra partes, valores, vencimentos, multas, obrigações, rescisão e cláusulas que faltam. O resultado aparece em um painel no navegador e em uma planilha do Excel.
+Lê vários contratos de uma vez e mostra o que vence, quais são as multas, quem deve fazer o quê e quais cláusulas faltam. O resultado aparece em um painel no navegador e em uma planilha do Excel.
 
-É um projeto de estudo. Ele ajuda na revisão, mas **não substitui a leitura do contrato** e não diz se uma cláusula é válida ou abusiva.
+![Um contrato de aluguel aberto no programa. À esquerda, os dados encontrados. À direita, o texto do contrato, com cada trecho marcado na cor do seu assunto.](imagens/contrato.png)
+
+**O problema.** Quem cuida de muitos contratos precisa abrir um por um para achar datas, multas e obrigações. É demorado, e é fácil deixar passar um vencimento.
+
+**O que o programa faz.** Lê contratos em Word, PDF e texto, separa os que pedem atenção e marca, no próprio contrato, o trecho de onde saiu cada dado. Assim dá para conferir, e não só confiar.
+
+**Quanto ele acerta.** 81% dos dados, na primeira tentativa, em 4 contratos que ele ainda não conhecia. A conta completa, com os erros, está em [Quanto ele acerta](#quanto-ele-acerta).
+
+**Como foi feito.** Em Python, com pandas, openpyxl e pypdf, e telas em HTML, CSS e JavaScript. Os dados são achados por regras de texto, sem inteligência artificial e sem internet, e 190 testes automáticos conferem o programa.
+
+**Quem fez.** É um projeto de estudo. Escolhi o problema, as análises e as cores. O código foi escrito com o Claude Code, uma ferramenta de inteligência artificial.
+
+O programa ajuda na revisão, mas **não substitui a leitura do contrato** e não diz se uma cláusula é válida ou abusiva.
+
+## As telas
+
+Todos os contratos das imagens são inventados.
+
+**Resumo.** Cada folhinha é um contrato. As coloridas pedem atenção, e o nome do grupo diz por quê.
+
+![Painel Resumo: 21 de 60 contratos precisam de atenção, separados em grupos.](imagens/resumo.png)
+
+**Vencimentos.** O que já venceu, o que vence em cada mês e o que está sem data.
+
+![Painel Vencimentos: 1 contrato já venceu e 4 vencem nos próximos 60 dias.](imagens/vencimentos.png)
+
+**Cláusulas.** Quais contratos estão sem alguma cláusula da lista, que é um exemplo e pode ser mudada na tela.
+
+![Painel Cláusulas: 47 de 60 contratos estão sem alguma cláusula da lista.](imagens/clausulas.png)
 
 ## Como usar
 
@@ -74,3 +102,4 @@ O número que mais se parece com a vida real é **81%**, porque ali o programa a
 | `gerar_carteira.py` | inventa os 60 contratos |
 | `exemplos/`, `conferir_gabarito.py` | os 12 contratos de teste e as respostas certas |
 | `testes/` | rode com `python -m unittest discover testes` |
+| `imagens/` | as telas que aparecem nesta página |
