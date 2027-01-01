@@ -156,10 +156,11 @@ def _multa(achado):
     valor, unidade = achado["valor"], achado["unidade"]
     if valor is None:
         return None, None
-    if unidade == "%":
-        return valor / 100, "0%" if valor == int(valor) else "0.0#%"
-    if unidade == "R$":
-        return valor, DINHEIRO
+    por_dia = '" ao dia"' if unidade.endswith(" ao dia") else ""
+    if unidade.startswith("%"):
+        return valor / 100, ("0%" if valor == int(valor) else "0.0##%") + por_dia
+    if unidade.startswith("R$"):
+        return valor, DINHEIRO + por_dia
     return valor, '0 "{}"'.format(texto_da_multa(valor, unidade).split(" ", 1)[1])
 
 

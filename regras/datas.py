@@ -10,11 +10,11 @@ from regras.texto import EXTENSO, Achado, com_duvida, conferir_extenso, ler_exte
 MESES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto",
          "setembro", "outubro", "novembro", "dezembro"]  # fmt: skip
 DATA = (
-    r"(?:\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b"
+    r"(?:\b\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2})\b"
     rf"|\b\d{{1,2}}\s*[ºo°]?\s+de\s+(?:{'|'.join(MESES)})\s+de\s+\d{{4}}\b)"
 )
 PARTES_DA_DATA = re.compile(
-    rf"(\d{{1,2}})(?:[/.-](\d{{1,2}})[/.-]|\s*[ºo°]?\s+de\s+({'|'.join(MESES)})\s+de\s+)(\d{{4}})"
+    rf"(\d{{1,2}})(?:[/.-](\d{{1,2}})[/.-]|\s*[ºo°]?\s+de\s+({'|'.join(MESES)})\s+de\s+)(\d{{4}}|\d{{2}})"
 )
 
 # "12 (doze) meses", "12 meses" ou "doze meses"
@@ -32,6 +32,10 @@ FALA_DO_PRAZO = re.compile(
 )
 # "começa no dia ... e termina no dia ...": a frase toda fala da duração.
 COMECA_E_TERMINA = re.compile(rf"\b(?:comeca|inicio|inicia)\b.*{DATA}.*\b(?:termin|encerra|ate\b|fim\b).*{DATA}")
+# "Findo o prazo, continua por prazo indeterminado": o primeiro prazo ainda vale.
+INDETERMINADO_DEPOIS = re.compile(
+    r"\b(?:prorrog|renov|continu|passa|findo|apos|depois|convert|permanec|vencido)[^.;]*indeterminado"
+)
 LIGACAO = r"[^,;.]{0,25}?\b"
 INICIO = re.compile(
     rf"(?:inici(?:o|ando|a|ara)(?:-se)?|comeca(?:ndo)?|a partir d[eoa]|a contar d[eoa]|contad[oa]s? d[eoa]|de)"
@@ -72,8 +76,9 @@ def achar_datas(texto):
 
 def _ler_data(texto):
     dia, mes, nome_do_mes, ano = PARTES_DA_DATA.match(texto).groups()
+    ano = int(ano) + (2000 if len(ano) == 2 else 0)  # "01/02/27" é 2027
     try:
-        return date(int(ano), int(mes) if mes else MESES.index(nome_do_mes) + 1, int(dia))
+        return date(ano, int(mes) if mes else MESES.index(nome_do_mes) + 1, int(dia))
     except ValueError:  # 31 de fevereiro
         return None
 
@@ -117,7 +122,8 @@ def achar_prazo(clausulas):
     inicio, termino = _achar_inicio(clausulas, simples, texto), _achar_termino(simples)
     duracoes, aviso = _achar_duracoes(simples)
 
-    if "indeterminado" in simples:
+    so_depois = (termino or duracoes) and INDETERMINADO_DEPOIS.search(simples)
+    if "indeterminado" in simples and not so_depois:
         return inicio, Achado(trecho=texto, aviso="Contrato por prazo indeterminado, sem data de término")
     if aviso:
         return inicio, com_duvida(aviso, texto)
@@ -125,7 +131,10 @@ def achar_prazo(clausulas):
         lista = " e ".join(f"{numero} {unidade}" for numero, unidade in duracoes)
         return inicio, com_duvida(f"Achei mais de um prazo: {lista}", texto)
 
-    calculado = somar(inicio.valor, *duracoes[0]) if duracoes and inicio.valor else None
+    numero, unidade = duracoes[0] if duracoes else (0, "")
+    if numero / {"dias": 365, "meses": 12}.get(unidade, 1) > 100:  # mais de 100 anos
+        return inicio, com_duvida(f"O prazo de {numero} {unidade} parece errado", texto)
+    calculado = somar(inicio.valor, numero, unidade) if duracoes and inicio.valor else None
     if termino:
         # Terminar na véspera é comum: 01/01 a 31/12. Mais que isso é dúvida.
         if calculado and abs((calculado - termino).days) > 1:
@@ -138,7 +147,6 @@ def achar_prazo(clausulas):
     if calculado:
         return inicio, Achado(calculado, texto, calculado=True)
     if duracoes:
-        numero, unidade = duracoes[0]
         return inicio, com_duvida(f"Achei o prazo ({numero} {unidade}), mas não a data de início", texto)
     return inicio, Achado(trecho=texto, aviso="Não encontrei a data de término nem o prazo em meses")
 

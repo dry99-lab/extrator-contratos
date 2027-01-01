@@ -40,13 +40,26 @@ def ler_lista(caminho=ARQUIVO):
     if not isinstance(lista, dict) or "Outro" not in lista.get("obrigatorias", {}):
         raise ErroNaLista(f'Em {Path(caminho).name}, falta a parte "obrigatorias" com a lista "Outro".')
     for tipo, nomes in lista["obrigatorias"].items():
+        if not _sao_textos(nomes):
+            raise ErroNaLista(f'A lista "{tipo}" precisa ter os nomes das cláusulas entre colchetes: ["Objeto", "Foro"].')
         for nome in nomes:
             if nome != "Partes" and nome not in lista.get("como_reconhecer", {}):
                 raise ErroNaLista(
                     f'A cláusula "{nome}", da lista "{tipo}", não está em "como_reconhecer". '
                     "Escreva lá as palavras que ajudam a encontrá-la."
                 )
+    for nome, palavras in lista.get("como_reconhecer", {}).items():
+        buscas = [palavras[p] for p in ("titulo", "texto", "pista") if p in palavras] if isinstance(palavras, dict) else []
+        if not any(buscas) or not all(_sao_textos(busca) for busca in buscas):
+            raise ErroNaLista(
+                f'Em "como_reconhecer", a cláusula "{nome}" está com o formato errado. '
+                'Use listas sem textos vazios, como "titulo": ["foro"].'
+            )
     return lista
+
+
+def _sao_textos(lista):
+    return isinstance(lista, list) and all(isinstance(texto, str) and texto.strip() for texto in lista)
 
 
 def conferir_clausulas(clausulas, tipo, partes, lista, provas=None):

@@ -9,8 +9,9 @@ NUMERO = r"(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?![\d])"
 DINHEIRO = re.compile(
     rf"r\$\s*(?P<cifrao>{NUMERO})(?P<estranho>[.,]\d+)?(?:\s*(?P<vezes>mil|milhao|milhoes)\b)?"
     rf"(?:\s*\((?P<extenso>[^)]*)\))?"
-    rf"|(?P<reais>{NUMERO})\s+reais\b"
-    rf"|(?P<palavras>{EXTENSO})(?:de\s+)?reais\b"
+    rf"|(?<![\d.,])(?P<reais>{NUMERO})\s+reais\b"
+    # "5 mil reais" mistura número e palavra: o número fica em "mistura"
+    rf"|(?:(?P<mistura>\d[\d.,]*)\s*(?:\([^)]*\)\s*)?)?(?P<palavras>{EXTENSO})(?:de\s+)?reais\b"
 )
 VEZES = {"mil": 1000, "milhao": 1_000_000, "milhoes": 1_000_000}
 
@@ -61,6 +62,13 @@ def achar_dinheiro(texto):
             valor = ler_numero(parte["reais"])
         else:
             valor = float(ler_extenso(parte["palavras"]))
+            if parte["mistura"]:
+                primeira = re.match(r"\w+", parte["palavras"])[0]
+                if re.fullmatch(NUMERO, parte["mistura"]) and primeira in VEZES:
+                    # "5 mil e quinhentos": troca o "mil" sozinho por 5 vezes mil
+                    valor += (ler_numero(parte["mistura"]) - 1) * VEZES[primeira]
+                else:
+                    aviso = f"não entendi o formato do valor {texto[parte.start() : parte.end()].strip()}"
         achados.append(Dinheiro(valor, parte.start(), parte.end(), aviso))
     return achados
 

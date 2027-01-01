@@ -275,6 +275,7 @@
 
   function multa({ valor, unidade }) {
     if (valor == null) return "";
+    if (unidade.endsWith(" ao dia")) return multa({ valor, unidade: unidade.replace(" ao dia", "") }) + " ao dia";
     if (unidade === "R$") return reais(valor);
     if (unidade === "%") return valor.toLocaleString("pt-BR") + "%";
     if (valor === 1) return "1 " + (unidade === "aluguéis" ? "aluguel" : unidade.replace(/s$/, ""));
@@ -430,7 +431,7 @@
 
     const ausencias = ficha.conferir.filter((item) => !item.duvida);
     if (ausencias.length) {
-      partes.push(secao("O que não apareceu no contrato",
+      partes.push(secao("Observações",
         criar("ul", { class: "apagado" }, ...ausencias.map((item) => criar("li", {}, item.motivo)))));
     }
     return partes;
