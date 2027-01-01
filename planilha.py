@@ -243,6 +243,16 @@ def _montar_resumo(aba, analise):
         escrever(m["tipo"], m["nome"], comum[0], m["com_multa"], len(m["diferentes"]), quais or m["motivo"],
                  formatos=(None, None, comum[1]))  # fmt: skip
 
+    modos = {assunto["id"]: assunto["modos"][0] for assunto in analise["assuntos"][""]}
+    titulo("Obrigações", "Quem deve cumprir", "Obrigações", "Contratos")
+    for quem in modos["obrigacoes"]["fatos"]["itens"]:
+        escrever(quem["nome"], quem["valor"], len(quem["numeros"]))
+
+    titulo("Rescisão", "Aviso prévio", "Contratos")
+    for grupo in modos["rescisao"]["grupos"]:
+        if grupo["numeros"]:
+            escrever(grupo["nome"], len(grupo["numeros"]))
+
     titulo("Cláusulas que mais faltam", "Cláusula", "Contratos sem ela", "Contratos lidos")
     for c in analise["clausulas"]:
         escrever(c["nome"], c["faltam"], c["contratos"])

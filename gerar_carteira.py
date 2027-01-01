@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
+from regras.obrigacoes import NAO_ESTA_CLARO
 from regras.texto import simplificar
 from regras.valores import reais
 
@@ -48,6 +49,33 @@ TIPOS = {
         "atraso": [(2.0, "%")] * 8 + [(1.0, "%"), (5.0, "%")], "rescisao": [(10.0, "%")] * 8 + [(5.0, "%"), (30.0, "%")],
     },
 }  # fmt: skip
+# As obrigações de cada tipo. A última não diz quem deve cumprir, e aparece em poucos contratos.
+OBRIGACOES = {
+    "Aluguel": [
+        ("LOCATÁRIO", "O LOCATÁRIO deverá conservar o imóvel e devolver tudo pintado."),
+        ("LOCATÁRIO", "O LOCATÁRIO não poderá sublocar o imóvel sem autorização."),
+        ("LOCADOR", "O LOCADOR deverá entregar as chaves em até 5 (cinco) dias."),
+        (NAO_ESTA_CLARO, "Os reparos urgentes deverão ser feitos em até 10 (dez) dias."),
+    ],
+    "Prestação de serviços": [
+        ("CONTRATADA", "A CONTRATADA deverá entregar um relatório em até 5 (cinco) dias depois de cada mês."),
+        ("CONTRATADA", "A CONTRATADA se responsabiliza pelos materiais que usar."),
+        ("CONTRATANTE", "O CONTRATANTE deverá fornecer as informações necessárias."),
+        (NAO_ESTA_CLARO, "Os equipamentos deverão ser devolvidos em até 10 (dez) dias."),
+    ],
+    "Honorários": [
+        ("CONTRATADO", "O CONTRATADO deverá informar o andamento do processo."),
+        ("CONTRATADO", "O CONTRATADO deverá guardar os documentos recebidos."),
+        ("CONTRATANTE", "O CONTRATANTE deverá entregar os documentos em até 10 (dez) dias."),
+        (NAO_ESTA_CLARO, "As custas do processo deverão ser adiantadas."),
+    ],
+    "Compra e venda": [
+        ("COMPRADOR", "O COMPRADOR deverá conferir os bens ao receber."),
+        ("VENDEDOR", "O VENDEDOR deverá entregar as notas fiscais em até 5 (cinco) dias."),
+        (NAO_ESTA_CLARO, "O transporte dos bens deverá ser combinado por escrito."),
+    ],
+}
+CHANCE_DE_NAO_DIZER_QUEM = 0.2
 # A chance de cada cláusula faltar no contrato.
 CHANCE_DE_FALTAR = {"Multa": 0.15, "Rescisão": 0.15, "Proteção de dados": 0.45, "Foro": 0.1}
 
@@ -67,6 +95,10 @@ def sortear():
         apelido = contrato["partes"][1][1].split()[-1 if contrato["pessoa"] else 0]
         nome = simplificar(f"{contrato['tipo'].split()[0]}-{apelido}")
         contrato["arquivo"] = f"{numero:02d}-{nome}.{extensao}"
+    # As obrigações têm um sorteio só delas, para não mudar os outros dados.
+    sorte = random.Random(SEMENTE + 1)
+    for contrato in contratos:
+        contrato["obrigacoes"] = _sortear_obrigacoes(sorte, contrato)
     return contratos
 
 
@@ -114,6 +146,14 @@ def _sortear_um(sorte, tipo, regras):
         # Compra e venda não tem cláusula de prazo.
         "faltam": faltam + (["Prazo"] if tipo == "Compra e venda" else []),
     }
+
+
+def _sortear_obrigacoes(sorte, c):
+    quem_paga = c["partes"][0 if c["tipo"] in ("Prestação de serviços", "Honorários") else 1][0]
+    *claras, sem_dono = OBRIGACOES[c["tipo"]]
+    obrigacoes = [(quem_paga, f"O {quem_paga} deverá manter seu endereço atualizado.")]
+    obrigacoes += [obrigacao for obrigacao in claras if sorte.random() < 0.5]
+    return obrigacoes + ([sem_dono] if sorte.random() < CHANCE_DE_NAO_DIZER_QUEM else [])
 
 
 def _voltar(dia, meses):
@@ -169,8 +209,7 @@ def escrever(c):
         clausulas.insert(1, ("DO PRAZO", [_escrever_prazo(c)]))
     else:
         clausulas.append(("DA ENTREGA", ["O VENDEDOR deverá entregar os bens em até 15 (quinze) dias."]))
-    clausulas.append(("DAS OBRIGAÇÕES", [f"O {quem_paga} deverá manter seu endereço atualizado." if quem_paga != "CONTRATADA"
-                                         else "A CONTRATADA deverá manter seu endereço atualizado."]))  # fmt: skip
+    clausulas.append(("DAS OBRIGAÇÕES", [texto for _, texto in c["obrigacoes"]]))
     if "Rescisão" not in c["faltam"]:
         texto = f"Qualquer das partes poderá rescindir este contrato, com aviso prévio de {c['aviso']} ({por_extenso(c['aviso'])}) dias."
         if c["multa_rescisao"]:

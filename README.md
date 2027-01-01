@@ -9,13 +9,28 @@ Lê vários contratos de uma vez e mostra partes, valores, vencimentos, multas, 
 1. Na primeira vez, instale o que ele precisa: `python -m pip install -r requirements.txt`
 2. Dê dois cliques em **Analisar contratos.bat**.
 3. Arraste os contratos (Word `.docx`, PDF ou `.txt`) e clique em **Analisar**.
-4. Clique em um número ou gráfico para filtrar a lista. Clique em um contrato para abrir a ficha, e em **Ver trecho** para ver de onde saiu cada dado.
+4. Escolha um assunto no alto. Cada contrato é uma folhinha, que anda até o grupo dela. As coloridas pedem atenção.
+5. Clique em uma folhinha para abrir o contrato, com cada assunto marcado de uma cor. Clique em um dado para ver o trecho de onde ele saiu.
 
 Para só experimentar, a tela inicial tem 60 contratos inventados.
 
+## O que o painel mostra
+
+| Assunto | O que dá para ver |
+|---|---|
+| Resumo | quantos contratos olhar primeiro, e por quê |
+| Vencimentos | o que já venceu, o que vence em cada mês e o que não tem data |
+| Multas | as multas por atraso e por rescisão, e quais fogem da mais comum |
+| Obrigações | quem deve cumprir, se há prazo e quais não dizem o responsável |
+| Rescisão | o aviso prévio de cada contrato e quais não dizem como encerrar |
+| Valores | a soma por mês e no total, por faixa e por tipo de contrato |
+| Cláusulas | quais contratos estão sem alguma cláusula da sua lista |
+
 ## As cláusulas obrigatórias
 
-A lista fica em `clausulas_obrigatorias.json`, que dá para abrir no Bloco de Notas. Ela é um **exemplo** para você revisar, não uma regra da lei. Uma mudança vale para as próximas análises.
+Mude a lista na tela: no painel, em **Cláusulas**, ou na tela inicial. Dá para escolher as cláusulas de cada tipo de contrato e criar outras. Ao salvar pelo painel, o programa confere de novo os contratos daquela análise.
+
+A lista que vem pronta é um **exemplo** para você revisar, não uma regra da lei. Ela fica em `clausulas_obrigatorias.json`, que também abre no Bloco de Notas.
 
 ## Quanto ele acerta
 
@@ -39,8 +54,8 @@ O número que mais se parece com a vida real é **81%**, porque ali o programa a
 
 ## Cuidado com os dados
 
-- Funciona sem internet e só neste computador. Os contratos enviados não são guardados.
-- As análises ficam na pasta `resultados`, com nomes, CPFs e trechos. Ela fica fora do git. Apague as que não precisar mais.
+- Funciona sem internet e só neste computador. Os arquivos enviados não são guardados.
+- As análises ficam na pasta `resultados`, com nomes, CPFs e **o texto completo de cada contrato**, que o painel usa para mostrar as marcas. Ela fica fora do git. Apague na tela inicial as que não precisar mais.
 - A planilha baixada tem os mesmos dados: cuide dela como cuida do contrato.
 - Todos os contratos de exemplo são inventados, com CPF e CNPJ falsos.
 
@@ -49,11 +64,12 @@ O número que mais se parece com a vida real é **81%**, porque ali o programa a
 | Arquivo | Para quê |
 |---|---|
 | `abrir.py`, `servidor.py` | abrem o aplicativo e conversam com o navegador |
-| `inicio.html`, `painel.html`, `cores.css` | as telas |
+| `inicio.html`, `painel.html`, `cores.css`, `comum.js` | as telas |
 | `leitura.py`, `leitura_pdf.py`, `desenho_pdf.py` | tiram o texto do Word e do PDF |
 | `regras/` | uma regra por assunto: partes, valores, datas, multas... |
 | `extrator.py` | junta as regras e monta a ficha de cada contrato |
-| `analises.py` | faz as contas do painel com o pandas |
+| `marcas.py` | acha no contrato o trecho de onde saiu cada dado |
+| `analises.py`, `assuntos.py` | fazem as contas do painel com o pandas e separam os grupos de cada assunto |
 | `planilha.py` | monta o arquivo do Excel |
 | `gerar_carteira.py` | inventa os 60 contratos |
 | `exemplos/`, `conferir_gabarito.py` | os 12 contratos de teste e as respostas certas |

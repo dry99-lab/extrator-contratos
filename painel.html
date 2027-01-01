@@ -7,599 +7,778 @@
 <style>
 {{cores}}
 
-  body { padding: 2.25rem 1.5rem 5rem; }
-  h2 { margin: 0; font-size: 1.35rem; }
-  h3 { margin: 0; font-size: 1rem; font-weight: 600; }
-  .nota { margin: 0; color: var(--texto-suave); }
-  .nota .discreto { padding: 0; }
+  body { padding: 1.5rem 1.5rem 5rem; }
+  h2, h3, p { margin: 0; }
+  .nota { color: var(--texto-suave); }
 
   /* --- alto da página */
-  .alto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 2rem; align-items: end; margin: 1.1rem 0 2rem; }
-  .alto p { margin: .7rem 0 0; font-size: 1.1rem; color: var(--texto-suave); }
-  .baixar {
-    padding: .95rem 1.7rem; border-radius: 99px; background: var(--agua); color: var(--tinta);
-    font-size: 1.08rem; font-weight: 600; text-decoration: none; transition: background .15s;
-  }
-  .baixar:hover { background: #b9f4e4; }
+  .alto { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; align-items: center; }
+  .alto > a:first-child { white-space: nowrap; }
+  .alto h1 { font: 600 1.15rem/1.3 var(--letra); letter-spacing: -.01em; }
+  .alto .nota { flex: 1; }
 
-  /* --- números que também são filtros: uma faixa só */
-  .numeros { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; border-radius: var(--canto); background: var(--painel); }
-  .numeros button { display: grid; align-content: start; padding: 1.2rem 1.5rem 1.3rem; border: 0; background: none; text-align: left; transition: background .15s; }
-  .numeros button:hover:enabled { background: var(--painel-claro); }
-  .numeros button:disabled { cursor: default; color: var(--texto-suave); }
-  .numeros :focus-visible { outline-offset: -3px; }
-  .numeros strong { display: block; font-size: 2.3rem; font-weight: 600; line-height: 1.15; letter-spacing: -.03em; }
-  .numeros [aria-pressed=true], .numeros [aria-pressed=true]:hover { background: var(--agua); color: var(--tinta); }
+  /* --- os marca-textos: escolher um assunto */
+  .marcadores { position: sticky; z-index: 3; top: 0; display: flex; gap: .3rem; margin: 1.1rem -1.5rem 0; padding: .6rem 1.5rem; overflow-x: auto; background: var(--fundo); scrollbar-width: none; }
+  .marcadores button { display: flex; flex: 1 0 auto; gap: .6rem; align-items: center; justify-content: center; padding: .7rem 1rem; border: 0; border-radius: .9em .35em .8em .25em; background: var(--painel); transition: background .2s, color .2s; }
+  .marcadores button::before { content: ""; width: .55rem; height: 1.25rem; border-radius: 2px 3px 1px 3px; background: var(--cor); transform: skewX(-9deg); }
+  .marcadores button:hover { background: var(--painel-claro); }
+  .marcadores [aria-pressed=true], .marcadores [aria-pressed=true]:hover { background: var(--cor); color: var(--tinta); font-weight: 600; }
+  .marcadores [aria-pressed=true]::before { background: var(--tinta); }
+  .marcadores span { font-variant-numeric: tabular-nums; opacity: .8; }
 
-  .grade { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 3.25rem 4rem; margin-top: 3.25rem; }
-  .bloco { display: grid; gap: 1.1rem; align-content: start; }
+  /* --- a frase principal e os filtros */
+  .assunto { margin: 1.5rem 0 1.2rem; }
+  #frase { max-width: 42ch; font: 800 clamp(1.75rem, 3.5vw, 2.85rem)/1.06 var(--letra-titulo); letter-spacing: -.022em; text-wrap: balance; }
+  .controles { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin-top: 1.1rem; }
 
-  /* --- olhar primeiro */
-  .urgentes { display: grid; gap: .95rem; margin: 0; padding: 0; list-style: none; }
-  .urgentes button { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--agua); text-underline-offset: .28em; overflow-wrap: anywhere; }
-  .urgentes button:hover { text-decoration-thickness: 2px; }
-  .urgentes p { margin: .15rem 0 0; color: var(--texto-suave); }
+  /* --- a mesa: cada contrato é uma folhinha, em cima do grupo dela */
+  .mesa { padding: 1.5rem 1.5rem 1rem; border-radius: var(--canto); background: var(--painel); }
+  #grupos { display: flex; gap: .35rem; align-items: stretch; }
+  .grupo { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; border-radius: .6rem; transition: background .15s; }
+  .grupo.escolhido { background: var(--painel-claro); }
+  .folhas { display: flex; flex: 1; flex-wrap: wrap-reverse; gap: var(--vao); align-content: flex-start; justify-content: center; min-height: 13rem; padding: .5rem .25rem; border-bottom: 1px solid #54717c; }
+  .rotulo { display: block; width: 100%; padding: .5rem .2rem .6rem; border: 0; border-radius: .5rem; background: none; line-height: 1.25; }
+  .rotulo:hover:enabled { background: var(--painel-claro); }
+  .rotulo:disabled { cursor: default; color: var(--texto-suave); }
+  .rotulo strong { display: block; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rotulo span { display: block; font-size: .92rem; color: var(--texto-suave); overflow-wrap: break-word; }
+  .mesa .folhinha { transition: opacity .25s; }
+  .mesa .folhinha.apagada { opacity: .2; }
+  .mesa .folhinha:hover::before, .mesa .folhinha:focus-visible::before { transform: scale(1.14); }
+  .legenda { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; justify-content: space-between; margin-top: .7rem; font-size: .95rem; color: var(--texto-suave); }
+  .legenda > span { display: flex; gap: .5rem; align-items: center; }
+  .legenda .folhinha { --largura: .85rem; }
 
-  /* --- gráficos: barras que são botões */
-  .colunas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .colunas button { display: grid; grid-template-rows: 1.5rem 10rem auto; justify-items: center; padding: 0 0 .2rem; border: 0; border-radius: .4rem; background: none; }
-  .colunas button:disabled { cursor: default; }
-  .colunas .numero { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .colunas .espaco { display: flex; align-items: end; justify-content: center; width: 100%; border-bottom: 1px solid #54717c; }
-  .colunas .barra { width: min(24px, 64%); border-radius: 4px 4px 0 0; background: var(--agua); transition: background .15s; }
-  .colunas .mes { padding-top: .45rem; font-size: .88rem; line-height: 1.25; color: var(--texto-suave); text-align: center; }
-  .colunas .ano { display: block; }
-
-  .barras { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; }
-  .barras button { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1rem; align-items: center; width: 100%; padding: .38rem .5rem; margin: 0 -.5rem; border: 0; border-radius: .5rem; background: none; text-align: left; }
-  .barras .trilho { display: flex; align-items: center; gap: .6rem; }
-  .barras .barra { flex: none; height: 18px; border-radius: 0 4px 4px 0; background: var(--agua); transition: background .15s; }
-  .barras .numero { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .colunas button:hover:enabled .barra, .barras button:hover .barra,
-  .colunas button:focus-visible .barra, .barras button:focus-visible .barra { background: #c9f7ea; }
-  .barras button[aria-pressed=true], .colunas button[aria-pressed=true] { background: var(--painel-claro); }
-
-  #dica {
-    position: fixed; z-index: 5; max-width: 19rem; padding: .7rem .9rem; border-radius: .6rem; pointer-events: none;
-    background: var(--papel); color: var(--tinta); font-size: .92rem; line-height: 1.4; box-shadow: 0 .4rem 1.4rem rgb(4 18 24 / .45);
-  }
+  #dica { position: fixed; z-index: 5; max-width: 21rem; padding: .7rem .9rem; border-radius: .6rem; pointer-events: none; background: var(--papel); color: var(--tinta); font-size: .94rem; line-height: 1.4; box-shadow: 0 .4rem 1.4rem rgb(4 18 24 / .45); }
   #dica strong, #dica span { display: block; overflow-wrap: anywhere; }
+  #dica span { color: var(--tinta-clara); }
 
-  /* --- multas */
-  .tabela { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th { font-weight: 600; text-align: left; }
-  #multas th, #multas td { padding: .7rem 1.5rem .7rem 0; vertical-align: top; }
-  #multas { table-layout: fixed; }
-  #multas .detalhe { display: block; }
-  #multas thead th { padding-top: 0; color: var(--texto-suave); font-weight: 500; }
-  #multas strong { display: block; font-size: 1.15rem; }
-  #multas .discreto { display: block; padding: .1rem 0; }
+  /* --- embaixo: a lista de contratos e os fatos do assunto */
+  .embaixo { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 3.5rem; margin-top: 2.5rem; }
+  .embaixo h2 { font-size: 1.35rem; }
+  .cabeca { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: center; justify-content: space-between; }
+  #busca { flex: 1 1 15rem; max-width: 22rem; min-height: 2.7rem; padding: .45rem 1.1rem; border: 1px solid #54717c; border-radius: 99px; background: var(--painel); color: var(--texto); font: inherit; }
+  #busca::placeholder { color: var(--texto-suave); opacity: 1; }
+  .recorte { margin: .8rem 0 .5rem; }
+  #lista { display: grid; margin: 0 -.9rem; padding: 0; list-style: none; }
+  #lista button { display: grid; grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr); gap: .1rem 1.1rem; width: 100%; padding: .75rem .9rem; border: 0; border-radius: .7rem; background: none; text-align: left; transition: background .12s; }
+  #lista button:hover { background: var(--painel); }
+  #lista .folhinha { --largura: 1.25rem; margin-top: .15rem; }
+  #lista strong { font-weight: 600; overflow-wrap: anywhere; }
+  #lista small { display: block; font-size: .95rem; color: var(--texto-suave); overflow-wrap: break-word; }
 
-  /* --- lista de contratos */
-  .contratos { margin-top: 4rem; scroll-margin-top: 1.5rem; }
-  .filtros { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1.1rem 0; }
-  .filtros input, .filtros select {
-    min-height: 2.9rem; padding: .5rem 1rem; border: 1px solid #54717c; border-radius: .7rem;
-    background: var(--painel); color: var(--texto); font: inherit;
-  }
-  .filtros input { flex: 1 1 18rem; max-width: 30rem; }
-  .filtros input::placeholder { color: var(--texto-suave); opacity: 1; }
-  #filtro { padding: .55rem 1.1rem; border: 0; border-radius: 99px; background: var(--agua); color: var(--tinta); font-weight: 500; }
-  #lista { border-radius: var(--canto); background: var(--painel); }
-  #lista th, #lista td { padding: .85rem 1.25rem; vertical-align: top; }
-  #lista thead th { color: var(--texto-suave); font-weight: 500; }
-  #lista tbody tr { cursor: pointer; transition: background .12s; }
-  #lista tbody tr:hover { background: var(--painel-claro); }
-  #lista tbody tr:last-child th { border-bottom-left-radius: var(--canto); }
-  #lista tbody tr:last-child td:last-child { border-bottom-right-radius: var(--canto); }
-  #lista th button { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
-  #lista th span { display: block; margin-top: .15rem; font-weight: 400; color: var(--texto-suave); }
-  #lista td { font-variant-numeric: tabular-nums; }
-  #lista td > span { display: block; white-space: nowrap; }
-  #lista td .suave { color: var(--texto-suave); white-space: normal; }
-  .selo { display: inline-block !important; width: fit-content; margin-top: .2rem; padding: .05rem .6rem; border-radius: 99px; background: var(--cinza-fundo); color: var(--tinta); font-size: .92rem; }
-  .selo.vermelho { background: var(--vermelho-fundo); color: var(--vermelho-texto); }
-  .selo.amarelo { background: var(--amarelo-fundo); color: var(--amarelo-texto); }
-  .ninguem { padding: 2rem 1.25rem; }
+  #fatos { display: grid; gap: .1rem; margin: .9rem 0 0; padding: 0; list-style: none; }
+  #fatos button { display: block; width: calc(100% + 1.4rem); margin: 0 -.7rem; padding: .5rem .7rem .6rem; border: 0; border-radius: .6rem; background: none; text-align: left; }
+  #fatos button:hover { background: var(--painel); }
+  #fatos [aria-pressed=true] { background: var(--painel-claro); }
+  #fatos .linha { display: flex; gap: 1rem; justify-content: space-between; }
+  #fatos .linha span:first-child { overflow-wrap: anywhere; }
+  #fatos .linha span:last-child { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #fatos .barra { display: block; height: 9px; margin-top: .3rem; border-radius: 0 4px 4px 0; background: var(--cor); transform-origin: 0; }
+  .lado .nota { margin-top: 1rem; }
+  .lado .principal { margin-top: 1.1rem; }
 
-  /* --- ficha: uma folha de papel que entra pela direita */
-  #ficha {
-    width: min(48rem, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0;
-    background: var(--papel); color: var(--tinta); overscroll-behavior: contain;
-  }
-  #ficha[open] { animation: entrar .28s cubic-bezier(.2, .8, .3, 1); }
-  @keyframes entrar { from { transform: translateX(4rem); opacity: 0; } }
-  #ficha::backdrop { background: rgb(4 18 24 / .72); }
-  #ficha :focus-visible { outline-color: var(--azul); }
-  #ficha header { position: sticky; z-index: 1; top: 0; display: flex; gap: 1rem; justify-content: space-between; align-items: start; padding: 1.5rem 2.25rem 1.1rem; background: var(--papel); }
-  #ficha h2 { font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
-  #ficha header p { margin: .25rem 0 0; color: var(--tinta-clara); }
-  #fechar { flex: none; padding: .5rem 1.1rem; border: 0; border-radius: 99px; background: var(--cinza-fundo); font-weight: 500; }
-  #conteudo { display: grid; gap: 2.2rem; padding: .4rem 2.25rem 3rem; }
-  #conteudo section { display: grid; gap: .7rem; }
-  #conteudo h3 { font-size: 1.15rem; letter-spacing: -.01em; }
-  #conteudo p { margin: 0; }
-  #conteudo ul { display: grid; gap: .5rem; margin: 0; padding-left: 1.2rem; }
-  .duvidas { padding: 1.1rem 1.3rem; border-radius: .8rem; background: var(--amarelo-fundo); color: var(--amarelo-texto); }
-  .apagado { color: var(--tinta-clara); }
+  /* --- o leitor: os dados de um lado, o contrato marcado do outro */
+  #leitor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fundo); color: var(--texto); }
+  html:has(dialog[open]) { overflow: hidden; }
+  #leitor[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); animation: abrir .3s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes abrir { from { transform: translateY(3rem); opacity: 0; } }
+  .topo { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; padding: 1.1rem 1.5rem .4rem; }
+  .topo div:first-child { flex: 1 1 16rem; min-width: 0; }
+  .topo h2 { font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .topo button { padding: .5rem 1.1rem; border: 1px solid #54717c; border-radius: 99px; background: none; }
+  .topo button:hover:enabled { background: var(--painel-claro); }
+  .topo button:disabled { cursor: default; opacity: .45; }
+  .topo .folhear { display: flex; gap: .5rem; align-items: center; font-variant-numeric: tabular-nums; }
+  #leitor .marcadores { position: static; margin: 0; padding: .6rem 1.5rem .9rem; }
+  #leitor .marcadores button { flex: 0 0 auto; padding: .5rem .9rem; }
+  .paginas { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); min-height: 0; }
+  #dados-do-contrato { display: grid; gap: 1.6rem; align-content: start; padding: .5rem 1.5rem 3rem; overflow: auto; overscroll-behavior: contain; }
+  #papel { color-scheme: light; padding: 2.75rem clamp(1.2rem, 5vw, 4.5rem) 5rem; overflow: auto; overscroll-behavior: contain; border-radius: var(--canto) 0 0 0; background: var(--papel); color: var(--tinta); font-size: 1.06rem; line-height: 1.85; }
+  #papel { scrollbar-color: #9fb3ba transparent; }
+  #papel :focus-visible { outline-color: var(--azul); }
+  #papel p { max-width: 41rem; margin: 0 auto .9rem; overflow-wrap: break-word; }
+  #papel .titulo { margin-top: 1.9rem; font-weight: 700; }
+  #papel .titulo:first-child { margin-top: 0; font-size: 1.3rem; line-height: 1.3; }
+  #papel mark { padding: .14em .18em; border-radius: .3em .12em .35em .1em; background: var(--cor); color: inherit; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background .25s; }
+  #papel mark.sem-cor { background: none; cursor: auto; }
+  #papel mark.piscar { animation: piscar 1.1s; }
+  @keyframes piscar { 20%, 60% { box-shadow: 0 0 0 4px var(--tinta); } 40%, 100% { box-shadow: 0 0 0 0 transparent; } }
 
-  /* Clicar em um dado abre o trecho do contrato, como um marca-texto. */
-  .dado { border-bottom: 1px solid var(--cinza-fundo); }
-  .dado summary { display: grid; grid-template-columns: 12rem minmax(0, 1fr) auto; gap: .2rem 1rem; align-items: baseline; padding: .6rem 0; cursor: pointer; list-style: none; }
-  .dado summary::-webkit-details-marker { display: none; }
-  .dado summary::after { content: "Ver trecho"; color: var(--azul-texto); text-decoration: underline; text-underline-offset: .25em; }
-  .dado[open] summary::after { content: "Fechar"; }
-  .dado summary.sem-trecho { cursor: default; }
-  .dado summary.sem-trecho::after { content: ""; }
-  .dado .nome { color: var(--tinta-clara); }
-  .dado .valor { font-weight: 600; overflow-wrap: anywhere; }
-  .dado .valor small { display: block; font-size: .92rem; font-weight: 400; color: var(--tinta-clara); }
-  .trecho { margin: .1rem 0 1.1rem; line-height: 1.75; overflow-wrap: anywhere; }
-  .trecho mark { padding: .12em .25em; background: var(--agua); color: var(--tinta); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  #conteudo .selo { margin: 0; }
+  .confira { padding: .9rem 1.1rem; border-radius: .8rem; background: var(--amarelo-fundo); color: var(--amarelo-texto); }
+  .confira ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+  .bloco h3 { display: flex; gap: .55rem; align-items: center; margin-bottom: .3rem; font-size: 1.05rem; }
+  .bloco h3::before { content: ""; width: .5rem; height: 1.1rem; border-radius: 2px 3px 1px 3px; background: var(--cor); transform: skewX(-9deg); }
+  .dado { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 .9rem; width: calc(100% + 1.2rem); margin: 0 -.6rem; padding: .42rem .6rem; border: 0; border-radius: .5rem; background: none; color: inherit; font: inherit; text-align: left; }
+  .dado.largo { grid-template-columns: minmax(0, 1fr); }
+  button.dado:hover { background: var(--painel); }
+  .dado.aceso { background: var(--painel-claro); }
+  .dado .nome { color: var(--texto-suave); }
+  .dado .valor { overflow-wrap: anywhere; }
+  .dado .valor b { font-weight: 600; }
+  .dado small { display: block; font-size: .93rem; color: var(--texto-suave); }
+  .falta { padding: .05rem .55rem; border-radius: .6em .25em .5em .2em; background: var(--vermelho-fundo); color: var(--vermelho-texto); font-weight: 600; }
+  .duvida { padding: .05rem .55rem; border-radius: .6em .25em .5em .2em; background: var(--amarelo-fundo); color: var(--amarelo-texto); font-weight: 600; }
+  .trocar { display: none; }
+
+  #recado { position: fixed; z-index: 6; right: 1.5rem; bottom: 1.5rem; max-width: 24rem; padding: .9rem 1.2rem; border-radius: .8rem; background: var(--papel); color: var(--tinta); box-shadow: 0 .5rem 1.6rem rgb(4 18 24 / .5); }
 
   @media (max-width: 64rem) {
-    .grade { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
+    .embaixo { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .lado { order: -1; }
+    .paginas { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
+    .dado { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 48rem) {
-    body { padding: 1.5rem .9rem 3rem; }
-    .alto { grid-template-columns: minmax(0, 1fr); }
-    .baixar { justify-self: start; }
-    .numeros { grid-template-columns: 1fr 1fr; }
-    .numeros button { padding: .9rem 1rem; }
-    .barras button { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
-    .colunas .mes { font-size: .78rem; }
-    #multas th, #multas td { padding-right: .8rem; }
-    .filtros > * { flex: 1 1 100%; max-width: none !important; }
-    /* A tabela vira uma lista: cada contrato ocupa um bloco. */
-    #lista thead { display: none; }
-    #lista table, #lista tbody, #lista tr, #lista th, #lista td { display: block; }
-    #lista tr { padding: .9rem 1rem; }
-    #lista th, #lista td { padding: .1rem 0; }
-    #ficha header, #conteudo { padding-inline: 1.2rem; }
-    .dado summary { grid-template-columns: minmax(0, 1fr) auto; }
-    .dado .nome { grid-column: 1 / -1; }
+    body { padding: 1rem 1rem 3rem; }
+    .alto { justify-content: space-between; }
+    .alto .principal { padding: .5rem 1.1rem; }
+    .alto h1, .alto .nota { flex: none; order: 1; }
+    .marcadores { margin-inline: -1rem; padding-inline: 1rem; }
+    main .escolhas { flex-wrap: nowrap; width: calc(100vw - 2rem); overflow-x: auto; scrollbar-width: none; }
+    main .escolhas button { flex: none; }
+    /* No celular, cada grupo vira uma linha. */
+    .mesa { padding: .8rem; }
+    #grupos { flex-direction: column; gap: .15rem; }
+    .grupo { flex-direction: row; align-items: center; }
+    .grupo.vazio { display: none; }
+    .rotulo { flex: 0 0 7.4rem; order: -1; text-align: left; }
+    .rotulo strong { font-size: 1.1rem; }
+    .folhas { flex-wrap: wrap; align-content: center; justify-content: start; min-height: 0; padding: .55rem .6rem; border: 0; border-left: 1px solid #54717c; }
+    #busca { max-width: none; }
+    #lista button { grid-template-columns: auto minmax(0, 1fr); }
+    #lista button > span:last-child { grid-column: 2; }
+    /* Nome e "Fechar" em cima; embaixo, trocar de página e folhear com as setas. */
+    .topo { gap: .6rem; justify-content: space-between; padding: .8rem 1rem .2rem; }
+    .topo div:first-child { flex: 1 1 60%; }
+    .topo .trocar, .topo .folhear { order: 1; }
+    .folhear button span { display: none; }
+    #anterior::before { content: "‹"; }
+    #proximo::before { content: "›"; }
+    #leitor .marcadores { padding-inline: 1rem; }
+    .paginas { grid-template-columns: minmax(0, 1fr); }
+    .trocar { display: block; }
+    #leitor.nos-dados #papel, #leitor:not(.nos-dados) #dados-do-contrato { display: none; }
+    #papel { padding: 1.5rem 1.1rem 4rem; border-radius: var(--canto) var(--canto) 0 0; }
+    #dados-do-contrato { padding-inline: 1rem; }
+    .dado { grid-template-columns: 8rem minmax(0, 1fr); }
   }
 </style>
 </head>
 <body>
 <main class="pagina">
-  <a href="/">Analisar outros contratos</a>
   <div class="alto">
-    <div>
-      <h1 id="titulo"></h1>
-      <p id="situacao"></p>
-    </div>
-    <a class="baixar" href="{{planilha}}" download>Baixar planilha</a>
+    <a href="/">Analisar outros</a>
+    <h1 id="titulo"></h1>
+    <p class="nota" id="situacao"></p>
+    <a class="principal" href="{{planilha}}" download>Baixar planilha</a>
   </div>
 
-  <div class="numeros" id="numeros"></div>
+  <nav class="marcadores" id="assuntos" aria-label="Assuntos"></nav>
 
-  <div class="grade">
-    <section class="bloco">
-      <h2>Olhar primeiro</h2>
-      <ol class="urgentes" id="urgentes"></ol>
-      <p class="nota" id="nota-urgentes"></p>
-    </section>
-
-    <section class="bloco">
-      <h2>Vencimentos nos próximos 12 meses</h2>
-      <div class="colunas" id="vencimentos"></div>
-      <p class="nota" id="nota-vencimentos"></p>
-    </section>
-
-    <section class="bloco">
-      <h2>Multas mais comuns</h2>
-      <div class="tabela"><table id="multas">
-        <thead><tr><th scope="col">Tipo</th><th scope="col">Por atraso</th><th scope="col">Por rescisão</th></tr></thead>
-        <tbody></tbody>
-      </table></div>
-      <p class="nota" id="nota-multas"></p>
-      <p class="nota">“Muito diferente” é o dobro ou mais, ou a metade ou menos, da multa mais comum do tipo.</p>
-    </section>
-
-    <div class="bloco" style="gap: 2.75rem">
-      <section class="bloco">
-        <h2>Cláusulas que mais faltam</h2>
-        <ul class="barras" id="clausulas"></ul>
-        <p class="nota" id="nota-clausulas"></p>
-      </section>
-      <section class="bloco">
-        <h2>Valores por tipo</h2>
-        <h3>Soma do que é pago por mês</h3>
-        <ul class="barras" id="valores-mensais"></ul>
-        <h3>Soma dos valores totais</h3>
-        <ul class="barras" id="valores-totais"></ul>
-        <p class="nota" id="nota-valores"></p>
-      </section>
+  <div class="assunto">
+    <h2 id="frase" aria-live="polite"></h2>
+    <div class="controles">
+      <div class="escolhas" id="modos" role="group" aria-label="O que mostrar"></div>
+      <div class="escolhas" id="tipos" role="group" aria-label="Tipo de contrato"></div>
     </div>
   </div>
 
-  <section class="contratos" id="contratos">
-    <h2 id="titulo-da-lista" tabindex="-1" role="status"></h2>
-    <div class="filtros">
-      <input type="search" id="busca" placeholder="Buscar por arquivo, nome, CPF ou CNPJ" aria-label="Buscar por arquivo, nome, CPF ou CNPJ">
-      <select id="tipo" aria-label="Tipo de contrato"><option value="">Todos os tipos</option></select>
-      <button type="button" id="filtro" hidden></button>
-    </div>
-    <div id="lista">
-      <table>
-        <thead><tr><th scope="col">Contrato</th><th scope="col">Tipo</th><th scope="col">Vencimento</th><th scope="col">Valor</th><th scope="col">Para conferir</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p class="nota ninguem" hidden>Nenhum contrato com esse filtro. Limpe a busca ou escolha outro tipo.</p>
+  <section class="mesa" aria-label="Contratos em grupos">
+    <div id="grupos"></div>
+    <div class="legenda">
+      <span id="pede-atencao"><i class="folhinha marcada" aria-hidden="true"></i> Pede atenção</span>
+      <span id="ajuda"></span>
     </div>
   </section>
+
+  <div class="embaixo">
+    <section>
+      <div class="cabeca">
+        <h2 id="titulo-da-lista" tabindex="-1" aria-live="polite"></h2>
+        <input type="search" id="busca" placeholder="Buscar arquivo, nome ou CPF" aria-label="Buscar por arquivo, nome, CPF ou CNPJ">
+      </div>
+      <div class="recorte escolhas" id="recorte" role="group" aria-label="Quais contratos listar"></div>
+      <ol id="lista"></ol>
+      <p class="nota" id="fim-da-lista"></p>
+    </section>
+    <section class="lado">
+      <h2 id="titulo-dos-fatos"></h2>
+      <ul id="fatos"></ul>
+      <p class="nota" id="nota"></p>
+      <button type="button" class="principal" id="editar" hidden>Mudar a lista de cláusulas</button>
+    </section>
+  </div>
 </main>
 
 <div id="dica" role="presentation" hidden></div>
+<p id="recado" role="status" hidden></p>
 
-<dialog id="ficha" aria-labelledby="nome-da-ficha">
-  <header>
-    <div><h2 id="nome-da-ficha"></h2><p id="tipo-da-ficha"></p></div>
+<dialog id="leitor" aria-labelledby="nome-do-contrato">
+  <div class="topo">
+    <div><h2 id="nome-do-contrato"></h2><p class="nota" id="tipo-do-contrato"></p></div>
+    <button type="button" class="trocar" id="trocar"></button>
+    <div class="folhear">
+      <button type="button" id="anterior" aria-label="Contrato anterior"><span>Anterior</span></button>
+      <span id="posicao"></span>
+      <button type="button" id="proximo" aria-label="Próximo contrato"><span>Próximo</span></button>
+    </div>
     <button type="button" id="fechar" autofocus>Fechar</button>
-  </header>
-  <div id="conteudo"></div>
+  </div>
+  <nav class="marcadores" id="cores-do-leitor" aria-label="O que marcar no contrato"></nav>
+  <div class="paginas">
+    <div id="dados-do-contrato" tabindex="-1"></div>
+    <article id="papel" tabindex="0" aria-label="Texto do contrato"></article>
+  </div>
 </dialog>
 
 <script type="application/json" id="dados">{{dados}}</script>
 <script>
-  const { fichas, analise } = JSON.parse(document.querySelector("#dados").textContent);
+{{comum}}
+
+  const { fichas, analise } = JSON.parse(achar("#dados").textContent);
   const SEM_TIPO = "Não identificado";
+  const SEM_DONO = "(não está claro)";
   const FALTA = "não encontrada";
-  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-  const achar = (seletor) => document.querySelector(seletor);
+  const NA_TELA = 12;  // quantos contratos a lista mostra de cada vez
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)");
+  const celular = matchMedia("(max-width: 48rem)");
 
-  // --- ajudantes para escrever na página
-  // Todo texto entra por textContent: nada do contrato pode virar código.
+  // --- ajudantes para escrever os dados
 
-  function criar(etiqueta, atributos = {}, ...filhos) {
-    const elemento = document.createElement(etiqueta);
-    for (const [nome, valor] of Object.entries(atributos)) {
-      if (nome === "clicar") elemento.addEventListener("click", valor);
-      else if (valor === true) elemento.setAttribute(nome, "");
-      else if (valor !== false && valor != null) elemento.setAttribute(nome, valor);
-    }
-    elemento.append(...filhos.filter((filho) => filho != null && filho !== ""));
-    if (etiqueta === "button") elemento.type = "button";
-    return elemento;
-  }
-
-  const plural = (quantos, um, varios) => quantos + " " + (quantos === 1 ? um : varios);
   const reais = (valor) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const dataBR = (texto) => texto.split("-").reverse().join("/");
   const tipoDe = (ficha) => ficha.tipo.valor || SEM_TIPO;
   const faltam = (ficha) => ficha.clausulas.filter((c) => c.situacao === FALTA).map((c) => c.nome);
-  const duvidas = (ficha) => ficha.conferir.filter((item) => item.duvida);
+  const maiuscula = (texto) => texto[0].toUpperCase() + texto.slice(1);
 
   function multa({ valor, unidade }) {
     if (valor == null) return "";
     if (unidade.endsWith(" ao dia")) return multa({ valor, unidade: unidade.replace(" ao dia", "") }) + " ao dia";
     if (unidade === "R$") return reais(valor);
     if (unidade === "%") return valor.toLocaleString("pt-BR") + "%";
-    if (valor === 1) return "1 " + (unidade === "aluguéis" ? "aluguel" : unidade.replace(/s$/, ""));
-    return valor + " " + unidade;
+    return prazo(valor, unidade);
   }
 
-  // --- filtro da lista
-  // Números, gráficos e multas filtram a mesma lista. Só um fica ligado por vez.
-
-  let filtro = null;  // { nome, numeros: Set, botao }
-
-  function filtrar(nome, numeros, botao) {
-    const desligar = filtro && filtro.nome === nome;
-    if (filtro && filtro.botao) filtro.botao.setAttribute("aria-pressed", "false");
-    filtro = desligar ? null : { nome, numeros: new Set(numeros), botao };
-    if (filtro && botao) botao.setAttribute("aria-pressed", "true");
-    mostrarLista();
-    if (!filtro) return;
-    const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    achar("#contratos").scrollIntoView({ behavior: calmo ? "auto" : "smooth" });
-    achar("#titulo-da-lista").focus({ preventScroll: true });
+  function prazo(valor, unidade) {
+    if (valor !== 1) return valor + " " + unidade;
+    return "1 " + ({ "aluguéis": "aluguel", meses: "mês" }[unidade] || unidade.replace(/s$/, ""));
   }
 
-  const quais = (condicao) => fichas.flatMap((ficha, n) => (condicao(ficha, analise.contratos[n]) ? [n] : []));
-
-  // --- lista de contratos
-
-  function mostrarLista() {
-    const limpar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const busca = limpar(achar("#busca").value.trim());
-    const tipo = achar("#tipo").value;
-    const numeros = quais((ficha) => {
-      if (tipo && tipoDe(ficha) !== tipo) return false;
-      if (!busca) return true;
-      const texto = [ficha.arquivo, ...ficha.partes.flatMap((p) => [p.nome, p.documento])].join(" ");
-      return limpar(texto).includes(busca);
-    }).filter((n) => !filtro || filtro.numeros.has(n));
-
-    achar("#titulo-da-lista").textContent = numeros.length === fichas.length
-      ? "Todos os contratos" : plural(numeros.length, "contrato", "contratos") + " de " + fichas.length;
-    const botao = achar("#filtro");
-    botao.hidden = !filtro;
-    botao.textContent = filtro ? filtro.nome + " (tirar filtro)" : "";
-    achar("#lista table").hidden = numeros.length === 0;
-    achar(".ninguem").hidden = numeros.length > 0;
-    achar("#lista tbody").replaceChildren(...numeros.map(montarLinha));
+  function quantoFalta(dias) {
+    if (dias === 0) return "vence hoje";
+    return dias < 0 ? "venceu há " + plural(-dias, "dia", "dias") : "faltam " + plural(dias, "dia", "dias");
   }
 
-  function selo(contrato) {
-    if (contrato.dias == null) return null;
-    if (contrato.situacao === "vencido") return criar("span", { class: "selo vermelho" }, "vencido");
-    if (contrato.dias === 0) return criar("span", { class: "selo amarelo" }, "vence hoje");
-    if (contrato.dias <= 90) {
-      return criar("span", { class: "selo" + (contrato.dias <= 60 ? " amarelo" : "") }, "faltam " + plural(contrato.dias, "dia", "dias"));
+  // Os motivos de atenção de cada contrato, que o programa já pôs em ordem de urgência.
+  const motivos = new Map(analise.olhar_primeiro.map((item) => [item.numero, item.motivos]));
+
+  // O que a lista diz de cada contrato depende do assunto escolhido: [principal, detalhe].
+  const RESUMOS = {
+    resumo: (f, n) => (motivos.has(n) ? [motivos.get(n)[0], motivos.get(n).slice(1).join(". ")] : ["Sem alerta", ""]),
+    vencimentos: (f, n) => (f.vencimento.valor
+      ? [dataBR(f.vencimento.valor), maiuscula(quantoFalta(analise.contratos[n].dias)) + (f.vencimento.calculado ? ". Data calculada pelo prazo" : "")]
+      : ["Sem data de término", f.vencimento.aviso]),
+    multas: (f, n) => [
+      [["atraso", f.multa_atraso], ["rescisão", f.multa_rescisao]].filter(([, m]) => m.valor != null).map(([nome, m]) => multa(m) + " por " + nome).join(", ") || "Sem multa escrita",
+      [...analise.multas.filter((linha) => linha.diferentes.some((d) => d.numero === n))
+        .map((linha) => linha.nome.replace("Multa p", "P") + ", a mais comum em " + linha.tipo + " é " + multa(linha)), ...[f.multa_atraso, f.multa_rescisao].filter((m) => m.duvida).map((m) => m.aviso)].join(". ")],
+    obrigacoes: (f) => {
+      const semDono = f.obrigacoes.filter((o) => o.parte === SEM_DONO).length;
+      return [f.obrigacoes.length ? plural(f.obrigacoes.length, "obrigação", "obrigações") : "Nenhuma obrigação encontrada",
+        semDono ? plural(semDono, "não diz", "não dizem") + " quem deve cumprir" : ""];
+    },
+    rescisao: (f) => (f.rescisao.valor == null ? ["Não diz como encerrar antes", ""] : [
+      f.aviso_previo.valor ? "Avisar com " + prazo(f.aviso_previo.valor, f.aviso_previo.unidade) + " de antecedência" : "Sem aviso prévio escrito",
+      f.multa_rescisao.valor != null ? "Multa de " + multa(f.multa_rescisao) : f.aviso_previo.duvida ? f.aviso_previo.aviso : "Sem multa escrita"]),
+    valores: (f) => {
+      const partes = [[f.valor_mensal, " por mês"], [f.valor_total, " no total"]].filter(([v]) => v.valor != null).map(([v, fim]) => reais(v.valor) + fim);
+      const duvida = [f.valor_mensal, f.valor_total].find((v) => v.duvida);
+      return [partes[0] || "Sem valor claro", partes[1] || (duvida ? duvida.aviso : "")];
+    },
+    clausulas: (f) => {
+      const confira = f.clausulas.filter((c) => c.situacao === "confira").map((c) => c.nome);
+      return [faltam(f).length ? "Falta: " + faltam(f).join(", ") : "Tem todas", confira.length ? "Confira: " + confira.join(", ") : ""];
+    },
+  };
+  const resumir = (n, assunto) => (fichas[n].erro ? ["Não foi lido", fichas[n].erro] : RESUMOS[assunto](fichas[n], n));
+
+  // --- o que está escolhido agora
+
+  const tela = { assunto: "resumo", modo: 0, tipo: "", grupo: null, busca: "", todos: false, quantos: NA_TELA };
+  const vista = () => analise.assuntos[tela.tipo];
+  const assuntoAtual = () => vista().find((a) => a.id === tela.assunto);
+  const modoAtual = () => assuntoAtual().modos[tela.modo];
+
+  function mudar(mudancas) {
+    // Desenhar refaz alguns botões. Quem usa o teclado continua no mesmo lugar.
+    const antes = document.activeElement, caixa = antes.closest("#modos, #recorte, #fatos");
+    const lugar = caixa ? [...caixa.querySelectorAll("button")].indexOf(antes) : -1;
+    Object.assign(tela, { quantos: NA_TELA }, mudancas);
+    desenhar();
+    if (caixa) (caixa.querySelectorAll("button")[lugar] || achar("#titulo-da-lista")).focus({ preventScroll: true });
+  }
+
+  function escolherAssunto(id) {
+    mudar({ assunto: id, modo: 0, grupo: null, todos: false });
+    history.replaceState(null, "", "#" + id);
+  }
+
+  // Escolher um grupo na mesa ou um fato ao lado mostra só aqueles contratos na lista.
+  // Dois arquivos podem ter o mesmo nome, por isso os números também contam.
+  const escolhido = (nome, numeros) => Boolean(tela.grupo) && tela.grupo.nome === nome
+    && tela.grupo.numeros.size === numeros.length && numeros.every((n) => tela.grupo.numeros.has(n));
+
+  function escolherGrupo(nome, numeros) {
+    mudar({ grupo: escolhido(nome, numeros) ? null : { nome, numeros: new Set(numeros) } });
+    const titulo = achar("#titulo-da-lista"), { top, bottom } = titulo.getBoundingClientRect();
+    if (top < 80 || bottom > innerHeight) titulo.scrollIntoView({ block: "center", behavior: calmo.matches ? "auto" : "smooth" });
+  }
+
+  const limpar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const textoDaBusca = fichas.map((f) => limpar([f.arquivo, ...f.partes.flatMap((p) => [p.nome, p.documento])].join(" ")));
+  const passaNaBusca = (n) => !tela.busca || textoDaBusca[n].includes(tela.busca);
+
+  // --- desenhar a tela
+
+  // No celular a fila de marcadores não cabe inteira: ela anda até o escolhido aparecer.
+  function mostrarMarcador(fila) {
+    const botao = fila.querySelector("[aria-pressed=true]");
+    if (!botao || fila.scrollWidth <= fila.clientWidth) return;
+    const lugar = botao.getBoundingClientRect(), caixa = fila.getBoundingClientRect();
+    fila.scrollLeft += lugar.left + lugar.width / 2 - (caixa.left + caixa.width / 2);
+  }
+
+  function desenhar() {
+    const assunto = assuntoAtual(), modo = modoAtual();
+    document.body.dataset.cor = assunto.id;
+    achar("#frase").textContent = modo.frase;
+
+    for (const botao of achar("#assuntos").children) {
+      const este = vista().find((a) => a.id === botao.dataset.cor);
+      botao.setAttribute("aria-pressed", String(este === assunto));
+      botao.lastChild.textContent = este.alertas.length || "";
+      botao.setAttribute("aria-label", este.nome + (este.alertas.length ? ", " + plural(este.alertas.length, "contrato pede", "contratos pedem") + " atenção" : ""));
     }
-    return null;
+    mostrarMarcador(achar("#assuntos"));
+    achar("#modos").hidden = assunto.modos.length < 2;
+    achar("#modos").replaceChildren(...(assunto.modos.length < 2 ? [] : assunto.modos.map((m, n) =>
+      criar("button", { "aria-pressed": String(n === tela.modo), clicar: () => mudar({ modo: n, grupo: null }) },
+        m.nome + (m.alertas.length ? " (" + m.alertas.length + ")" : "")))));
+    for (const botao of achar("#tipos").children) botao.setAttribute("aria-pressed", String(botao.dataset.tipo === tela.tipo));
+
+    arrumarMesa(modo);
+    mostrarLista(assunto, modo);
+    mostrarFatos(assunto, modo);
   }
 
-  function montarLinha(n) {
-    const ficha = fichas[n], contrato = analise.contratos[n];
-    const nomes = ficha.partes.map((p) => p.nome).join(", ");
-    const quantasFaltam = faltam(ficha).length, quantasDuvidas = duvidas(ficha).length;
-    const linha = criar("tr", { clicar: () => abrirFicha(n) },
-      criar("th", { scope: "row" }, criar("button", {}, ficha.arquivo), criar("span", {}, nomes)),
-      criar("td", {}, ficha.erro ? "" : tipoDe(ficha)),
-      criar("td", {},
-        criar("span", {}, ficha.vencimento.valor ? dataBR(ficha.vencimento.valor) : ficha.erro ? "" : "sem data"),
-        selo(contrato)),
-      criar("td", {},
-        ficha.valor_mensal.valor != null ? criar("span", {}, reais(ficha.valor_mensal.valor) + " por mês") : null,
-        ficha.valor_total.valor != null ? criar("span", {}, reais(ficha.valor_total.valor) + " no total") : null),
-      criar("td", {},
-        ficha.erro ? criar("span", { class: "selo vermelho" }, "não foi lido") : null,
-        !ficha.erro && quantasDuvidas ? criar("span", { class: "selo amarelo" }, plural(quantasDuvidas, "dúvida", "dúvidas")) : null,
-        quantasFaltam ? criar("span", { class: "suave" }, quantasFaltam === 1 ? "Falta: " + faltam(ficha)[0] : "Faltam " + quantasFaltam + " cláusulas") : null));
-    return linha;
+  // --- a mesa
+  // As folhinhas são sempre as mesmas: ao mudar de assunto, cada uma anda até o lugar novo.
+
+  const folhinhas = fichas.map((ficha, n) => {
+    const folha = criar("button", { class: "folhinha", tabindex: "-1", clicar: () => abrirLeitor(n, naMesa()) });
+    folha.dataset.numero = n;
+    const mostrar = () => mostrarDica(folha, n);
+    folha.addEventListener("pointerenter", mostrar);
+    folha.addEventListener("pointerleave", esconderDica);
+    folha.addEventListener("focus", () => { if (folha.matches(":focus-visible")) mostrar(); });
+    folha.addEventListener("blur", esconderDica);
+    return folha;
+  });
+  const naMesa = () => [...document.querySelectorAll("#grupos .folhinha")].map((folha) => Number(folha.dataset.numero));
+
+  function medirFolhas(grupos) {
+    // A maior folhinha que cabe na mesa. Todas têm o mesmo tamanho, para as pilhas poderem ser comparadas.
+    if (celular.matches) return fichas.length > 150 ? 12 : fichas.length > 80 ? 17 : 22;
+    const largura = (achar("#grupos").clientWidth - 6 * grupos.length) / grupos.length - 8;
+    const maior = Math.max(...grupos.map((g) => g.numeros.length));
+    return [36, 31, 26, 22, 18, 15, 12, 10].find((w) => Math.ceil(maior / Math.max(1, Math.floor((largura + 5) / (w + 5)))) * (w * 4 / 3 + 5) <= 270) || 8;
   }
 
-  // --- ficha de um contrato
+  function arrumarMesa(modo) {
+    const antes = new Map(folhinhas.filter((f) => f.isConnected).map((f) => [f, f.getBoundingClientRect()]));
+    for (const folha of folhinhas) folha.andando?.cancel();  // se ainda estavam andando, partem de onde pararam
+    const grupos = modo.grupos.filter((g) => g.numeros.length || g.fixo);
+    const alertas = new Set(modo.alertas);
+    const foco = document.activeElement?.closest?.("#grupos") ? document.activeElement : null;
+    let anoAnterior = "";
 
-  function dado(nome, valor, trecho, observacao) {
-    const resumo = criar("summary", { class: trecho ? null : "sem-trecho" },
-      criar("span", { class: "nome" }, nome),
-      criar("span", { class: "valor" }, valor, observacao ? criar("small", {}, observacao) : null));
-    const detalhes = criar("details", { class: "dado" }, resumo);
-    if (trecho) detalhes.append(criar("p", { class: "trecho" }, criar("mark", {}, trecho)));
-    else resumo.addEventListener("click", (evento) => evento.preventDefault());
-    return detalhes;
+    achar("#grupos").replaceChildren(...grupos.map((g) => {
+      const este = escolhido(g.nome, g.numeros);
+      const ano = g.ano !== anoAnterior ? g.ano : "";
+      anoAnterior = g.ano || anoAnterior;
+      const rotulo = criar("button", {
+        class: "rotulo", "aria-pressed": String(este), disabled: !g.numeros.length, "data-grupo": g.nome,
+        clicar: () => escolherGrupo(g.nome, g.numeros), "aria-label": g.nome + (g.ano ? " de " + g.ano : "") + ": " + plural(g.numeros.length, "contrato", "contratos"),
+      }, criar("strong", {}, g.numeros.length ? String(g.numeros.length) : "–"), criar("span", {}, g.nome + (ano ? " " + ano : "")));
+      // As que pedem atenção ficam embaixo, perto do nome do grupo.
+      const emOrdem = [...g.numeros].sort((a, b) => alertas.has(b) - alertas.has(a) || a - b);
+      return criar("div", { class: "grupo" + (este ? " escolhido" : "") + (g.numeros.length ? "" : " vazio") },
+        criar("div", { class: "folhas" }, emOrdem.map((n) => folhinhas[n])), rotulo);
+    }));
+    const largura = medirFolhas(grupos);
+    achar("#grupos").style.setProperty("--largura", largura + "px");
+    achar("#grupos").style.setProperty("--vao", (largura < 15 ? 3 : 5) + "px");
+
+    folhinhas.forEach((folha, n) => {
+      folha.classList.toggle("marcada", alertas.has(n));
+      folha.classList.toggle("apagada", !passaNaBusca(n) || Boolean(tela.grupo && !tela.grupo.numeros.has(n)));
+      folha.setAttribute("aria-label", fichas[n].arquivo + ". " + resumir(n, tela.assunto)[0]);
+      folha.tabIndex = -1;
+    });
+    const primeira = achar("#grupos .folhinha");
+    if (primeira) primeira.tabIndex = 0;  // com o teclado, entra na mesa por uma e anda com as setas
+    if (foco) (foco.dataset.grupo ? [...document.querySelectorAll(".rotulo")].find((r) => r.dataset.grupo === foco.dataset.grupo) : foco)?.focus();
+    achar("#pede-atencao").hidden = !alertas.size;
+    achar("#ajuda").textContent = "Clique em uma folha para abrir o contrato, ou no nome de um grupo para listar.";
+    mover(antes);
   }
 
-  function secao(titulo, ...filhos) {
-    return criar("section", {}, criar("h3", {}, titulo), ...filhos);
+  function mover(antes) {
+    if (calmo.matches) return;
+    const mesa = achar("#grupos").getBoundingClientRect();
+    naMesa().forEach((n, ordem) => {
+      const folha = folhinhas[n], agora = folha.getBoundingClientRect();
+      // Na primeira vez, todas saem de uma pilha no meio da mesa.
+      const de = antes.get(folha) || { left: mesa.left + mesa.width / 2 + (n % 7) * 3, top: mesa.top + 40 + (n % 5) * 3, width: agora.width };
+      const x = de.left - agora.left, y = de.top - agora.top;
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+      folha.andando = folha.animate(
+        [{ transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${de.width / agora.width})` }, { transformOrigin: "0 0", transform: "none" }],
+        { duration: 560, delay: Math.min(ordem * 4, 200), easing: "cubic-bezier(.3, .9, .3, 1)", fill: "backwards" });
+    });
   }
 
-  function abrirFicha(n) {
-    const ficha = fichas[n];
-    achar("#nome-da-ficha").textContent = ficha.arquivo;
-    achar("#tipo-da-ficha").textContent = ficha.erro ? "" : tipoDe(ficha);
-    achar("#conteudo").replaceChildren(...(ficha.erro ? montarErro(ficha) : montarFicha(ficha, n)));
-    achar("#ficha").showModal();
-    achar("#ficha").scrollTop = 0;
-  }
-
-  function montarErro(ficha) {
-    return [criar("section", { class: "duvidas" }, criar("h3", {}, "Este contrato não foi lido"), criar("p", {}, ficha.erro))];
-  }
-
-  function montarFicha(ficha, n) {
-    const partes = [];
-    const urgente = analise.olhar_primeiro.find((item) => item.numero === n);
-    const avisos = [...new Set([...(urgente ? urgente.motivos : []), ...duvidas(ficha).map((item) => item.motivo.replace(/\.$/, ""))])];
-    if (avisos.length) {
-      partes.push(criar("section", { class: "duvidas" }, criar("h3", {}, "Confira"),
-        criar("ul", {}, ...avisos.map((aviso) => criar("li", {}, aviso)))));
-    }
-
-    const campo = (nome, achado, valor, observacao) =>
-      dado(nome, achado.valor == null ? "em branco" : valor, achado.trecho, achado.valor == null ? achado.aviso : observacao || achado.aviso);
-    const { vencimento, aviso_previo: aviso } = ficha;
-    partes.push(secao("Dados",
-      criar("div", {},
-        campo("Início", ficha.inicio, ficha.inicio.valor && dataBR(ficha.inicio.valor)),
-        campo("Vencimento", vencimento, vencimento.valor && dataBR(vencimento.valor), vencimento.calculado ? "Data calculada a partir do prazo" : ""),
-        campo("Valor total", ficha.valor_total, reais(ficha.valor_total.valor || 0)),
-        campo("Valor mensal", ficha.valor_mensal, reais(ficha.valor_mensal.valor || 0)),
-        campo("Dia do pagamento", ficha.dia_pagamento, String(ficha.dia_pagamento.valor)),
-        campo("Multa por atraso", ficha.multa_atraso, multa(ficha.multa_atraso)),
-        campo("Multa por rescisão", ficha.multa_rescisao, multa(ficha.multa_rescisao)),
-        campo("Aviso prévio", aviso, aviso.valor + " " + aviso.unidade))));
-
-    partes.push(secao("Partes", ficha.partes.length
-      ? criar("div", {}, ...ficha.partes.map((p) => dado(p.papel, p.nome, p.trecho, p.documento || p.aviso)))
-      : criar("p", { class: "apagado" }, "Não encontrei as partes deste contrato.")));
-
-    const grupos = Map.groupBy ? Map.groupBy(ficha.obrigacoes, (o) => o.parte)
-      : ficha.obrigacoes.reduce((mapa, o) => mapa.set(o.parte, [...(mapa.get(o.parte) || []), o]), new Map());
-    partes.push(secao("Obrigações", ...(grupos.size
-      ? [...grupos].flatMap(([quem, lista]) => [
-          criar("p", {}, criar("strong", {}, quem === "(não está claro)" ? "Não está claro de quem é" : quem)),
-          criar("ul", {}, ...lista.map((o) => criar("li", {}, o.texto)))])
-      : [criar("p", { class: "apagado" }, "Não encontrei obrigações neste contrato.")])));
-
-    partes.push(secao("Rescisão", ficha.rescisao.trecho
-      ? criar("p", { class: "trecho" }, ficha.rescisao.trecho)
-      : criar("p", { class: "apagado" }, ficha.rescisao.aviso)));
-
-    const ordem = [FALTA, "confira", "encontrada"];
-    const clausulas = [...ficha.clausulas].sort((a, b) => ordem.indexOf(a.situacao) - ordem.indexOf(b.situacao));
-    partes.push(secao("Cláusulas da sua lista", criar("div", {}, ...clausulas.map((c) => {
-      const cor = { [FALTA]: "selo vermelho", confira: "selo amarelo", encontrada: "selo" }[c.situacao];
-      return dado(c.nome, criar("span", { class: cor }, c.situacao), c.trecho);
-    }))));
-
-    const ausencias = ficha.conferir.filter((item) => !item.duvida);
-    if (ausencias.length) {
-      partes.push(secao("Observações",
-        criar("ul", { class: "apagado" }, ...ausencias.map((item) => criar("li", {}, item.motivo)))));
-    }
-    return partes;
-  }
-
-  // --- dica que aparece ao passar o mouse ou chegar com o teclado
-
-  const dica = achar("#dica");
-
-  function comDica(botao, titulo, numeros) {
-    const mostrar = () => {
-      const nomes = numeros.slice(0, 5).map((n) => criar("span", {}, fichas[n].arquivo));
-      if (numeros.length > 5) nomes.push(criar("span", {}, "e mais " + (numeros.length - 5)));
-      dica.replaceChildren(criar("strong", {}, titulo), ...nomes);
-      dica.hidden = false;
-      const lugar = botao.getBoundingClientRect(), caixa = dica.getBoundingClientRect();
-      const acima = lugar.top - caixa.height - 8;
-      dica.style.left = Math.max(8, Math.min(innerWidth - caixa.width - 8, lugar.left + lugar.width / 2 - caixa.width / 2)) + "px";
-      dica.style.top = (acima > 8 ? acima : lugar.bottom + 8) + "px";
-    };
-    const esconder = () => { dica.hidden = true; };
-    botao.addEventListener("pointerenter", mostrar);
-    botao.addEventListener("pointerleave", esconder);
-    botao.addEventListener("focus", () => { if (botao.matches(":focus-visible")) mostrar(); });
-    botao.addEventListener("blur", esconder);
-    botao.addEventListener("click", esconder);
-    return botao;
-  }
-
-  // --- alto da página
-
-  const { numeros, vencimentos } = analise;
-  const naoLidos = numeros.contratos - numeros.lidos;
-  achar("#titulo").textContent = plural(numeros.contratos, "contrato", "contratos");
-  achar("#situacao").textContent = "Situação em " + dataBR(analise.hoje) + ". " +
-    (naoLidos ? plural(naoLidos, "não foi lido", "não foram lidos") + "." : "Todos foram lidos.");
-
-  for (const [nome, um, condicao] of [
-    ["vencidos", "vencido", (f, c) => c.situacao === "vencido"],
-    ["vencem em até 90 dias", "vence em até 90 dias", (f, c) => c.dias != null && c.dias >= 0 && c.dias <= 90],
-    ["com alguma dúvida", "com alguma dúvida", (f) => duvidas(f).length > 0],
-    ["sem alguma cláusula", "sem alguma cláusula", (f) => faltam(f).length > 0],
-  ]) {
-    const lista = quais(condicao);
-    const botao = criar("button", { "aria-pressed": "false", disabled: lista.length === 0 },
-      criar("strong", {}, String(lista.length)), lista.length === 1 ? um : nome);
-    botao.addEventListener("click", () => filtrar(nome[0].toUpperCase() + nome.slice(1), lista, botao));
-    achar("#numeros").append(botao);
-  }
-
-  // --- olhar primeiro
-
-  function mostrarUrgentes(quantos) {
-    const todos = analise.olhar_primeiro;
-    achar("#urgentes").replaceChildren(...todos.slice(0, quantos).map((item) => criar("li", {},
-      criar("button", { clicar: () => abrirFicha(item.numero) }, item.arquivo),
-      criar("p", {}, item.motivos.join(". ") + "."))));
-    const nota = achar("#nota-urgentes");
-    if (!todos.length) nota.textContent = "Nenhum contrato precisa de atenção agora.";
-    else if (todos.length > quantos) {
-      nota.replaceChildren(criar("button", { class: "discreto", clicar: () => mostrarUrgentes(todos.length) }, "Mostrar todos os " + todos.length));
-    } else nota.replaceChildren();
-  }
-  mostrarUrgentes(5);
-
-  // --- vencimentos
-
-  const maiorMes = Math.max(1, ...vencimentos.meses.map((m) => m.contratos));
-  vencimentos.meses.forEach(({ mes, contratos }, posicao) => {
-    const [ano, numero] = mes.split("-");
-    const nome = MESES[numero - 1] + " de " + ano;
-    const lista = quais((f, c) => c.dias >= 0 && f.vencimento.valor?.startsWith(mes));
-    const mostrarAno = posicao === 0 || numero === "01";
-    const botao = criar("button", { "aria-pressed": "false", disabled: !contratos, "aria-label": nome + ": " + plural(contratos, "contrato", "contratos") },
-      criar("span", { class: "numero" }, contratos ? String(contratos) : ""),
-      criar("span", { class: "espaco" }, criar("span", { class: "barra", style: `height:${(contratos / maiorMes) * 100}%` })),
-      criar("span", { class: "mes" }, MESES[numero - 1].slice(0, 3), mostrarAno ? criar("span", { class: "ano" }, ano) : null));
-    botao.addEventListener("click", () => filtrar("Vencem em " + nome, lista, botao));
-    achar("#vencimentos").append(contratos ? comDica(botao, nome, lista) : botao);
+  achar("#grupos").addEventListener("keydown", (evento) => {
+    const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key];
+    if (!passo || !evento.target.classList.contains("folhinha")) return;
+    evento.preventDefault();
+    const ordem = naMesa(), proxima = folhinhas[ordem[ordem.indexOf(Number(evento.target.dataset.numero)) + passo]];
+    if (!proxima) return;
+    evento.target.tabIndex = -1;
+    proxima.tabIndex = 0;
+    proxima.focus();
   });
 
-  const ultimoMes = vencimentos.meses.at(-1).mes;
-  const foraDoGrafico = [
-    [vencimentos.depois, "vence depois", "vencem depois", (f) => f.vencimento.valor?.slice(0, 7) > ultimoMes],
-    [vencimentos.vencidos, "já venceu", "já venceram", (f, c) => c.situacao === "vencido"],
-    [vencimentos.sem_data, "não tem data de término", "não têm data de término", (f) => !f.erro && !f.vencimento.valor],
-  ].filter(([quantos]) => quantos);
-  if (foraDoGrafico.length) {
-    const nota = achar("#nota-vencimentos");
-    nota.append("Fora do gráfico: ");
-    foraDoGrafico.forEach(([quantos, um, varios, condicao], posicao) => {
-      const texto = plural(quantos, um, varios);
-      const nome = varios[0].toUpperCase() + varios.slice(1);
-      nota.append(posicao ? ", " : "", criar("button", { class: "discreto", clicar: () => filtrar(nome, quais(condicao)) }, texto));
-    });
-    nota.append(".");
+  // --- dica ao passar o mouse ou chegar com o teclado
+
+  const dica = achar("#dica");
+  function mostrarDica(folha, n) {
+    const [principal, detalhe] = resumir(n, tela.assunto);
+    dica.replaceChildren(criar("strong", {}, principal), criar("span", {}, fichas[n].arquivo), detalhe ? criar("span", {}, detalhe) : "");
+    dica.hidden = false;
+    const lugar = folha.getBoundingClientRect(), caixa = dica.getBoundingClientRect();
+    const acima = lugar.top - caixa.height - 8;
+    dica.style.left = Math.max(8, Math.min(innerWidth - caixa.width - 8, lugar.left + lugar.width / 2 - caixa.width / 2)) + "px";
+    dica.style.top = (acima > 8 ? acima : lugar.bottom + 8) + "px";
   }
+  function esconderDica() { dica.hidden = true; }
 
-  // --- barras deitadas: cláusulas e valores
+  // --- a lista de contratos
 
-  function montarBarras(lugar, linhas) {
-    const maior = Math.max(...linhas.map((linha) => linha.valor));
-    achar(lugar).replaceChildren(...linhas.map(({ nome, valor, texto, filtro: nomeDoFiltro, lista }) => {
-      const botao = criar("button", { "aria-pressed": "false" },
-        criar("span", {}, nome),
-        criar("span", { class: "trilho" },
-          criar("span", { class: "barra", style: `width:calc((100% - 9rem) * ${valor / maior})` }),
-          criar("span", { class: "numero" }, texto)));
-      botao.addEventListener("click", () => filtrar(nomeDoFiltro, lista, botao));
-      return criar("li", {}, comDica(botao, plural(lista.length, "contrato", "contratos"), lista));
+  let naLista = [];
+
+  function mostrarLista(assunto, modo) {
+    const alertas = new Set(modo.alertas), todos = modo.grupos.flatMap((g) => g.numeros);
+    const soAlertas = alertas.size > 0 && !tela.todos && !tela.grupo && !tela.busca;
+    naLista = (tela.grupo ? todos.filter((n) => tela.grupo.numeros.has(n)) : soAlertas ? [...modo.alertas] : todos).filter(passaNaBusca);
+    const dias = (n) => analise.contratos[n].dias ?? 1e9;
+    if (assunto.id === "vencimentos") naLista.sort((a, b) => dias(a) - dias(b));
+    else if (assunto.id === "valores") {
+      const campo = tela.modo ? "valor_total" : "valor_mensal";
+      naLista.sort((a, b) => (fichas[b][campo].valor ?? -1) - (fichas[a][campo].valor ?? -1));
+    } else if (!soAlertas) naLista.sort((a, b) => alertas.has(b) - alertas.has(a));
+
+    achar("#titulo-da-lista").textContent = tela.grupo ? tela.grupo.nome + ": " + naLista.length
+      : tela.busca ? plural(naLista.length, "encontrado", "encontrados")
+      : soAlertas ? plural(naLista.length, "pede atenção", "pedem atenção") : plural(naLista.length, "contrato", "contratos");
+    achar("#recorte").replaceChildren(...(tela.grupo ? [criar("button", { "aria-pressed": "true", clicar: () => mudar({ grupo: null }) }, tela.grupo.nome + " (tirar filtro)")]
+      : tela.busca || !alertas.size ? [] : [
+        criar("button", { "aria-pressed": String(soAlertas), clicar: () => mudar({ todos: false }) }, "Pedem atenção"),
+        criar("button", { "aria-pressed": String(!soAlertas), clicar: () => mudar({ todos: true }) }, "Todos")]));
+
+    achar("#lista").replaceChildren(...naLista.slice(0, tela.quantos).map((n) => {
+      const ficha = fichas[n], [principal, detalhe] = resumir(n, assunto.id);
+      return criar("li", {}, criar("button", { clicar: () => abrirLeitor(n, naLista) },
+        criar("span", { class: "folhinha" + (alertas.has(n) ? " marcada" : ""), "aria-hidden": "true" }),
+        criar("span", {}, criar("strong", {}, ficha.arquivo), criar("small", {}, ficha.partes.map((p) => p.nome).join(", "))),
+        criar("span", {}, principal, detalhe ? criar("small", {}, detalhe) : "")));
     }));
+    const restam = naLista.length - tela.quantos;
+    achar("#fim-da-lista").replaceChildren(
+      !naLista.length ? "Nenhum contrato com essa busca. Confira a escrita ou apague a busca."
+      : restam > 0 ? criar("button", { class: "discreto", clicar: mostrarMais }, "Mostrar mais " + restam) : "");
   }
 
-  montarBarras("#clausulas", analise.clausulas.map((c) => ({
-    nome: c.nome, valor: c.faltam, texto: String(c.faltam), filtro: "Sem a cláusula " + c.nome,
-    lista: quais((f) => faltam(f).includes(c.nome)),
-  })));
-  achar("#nota-clausulas").textContent = analise.clausulas.length
-    ? "Entre os " + numeros.lidos + " contratos lidos. A lista de cláusulas fica em clausulas_obrigatorias.json."
-    : "Nenhuma cláusula da sua lista está faltando.";
-
-  for (const [lugar, campo, soma, nome] of [
-    ["#valores-mensais", "valor_mensal", "soma_mensal", "com valor mensal"],
-    ["#valores-totais", "valor_total", "soma_total", "com valor total"],
-  ]) {
-    montarBarras(lugar, analise.valores.filter((v) => v[soma] > 0).map((v) => ({
-      nome: v.tipo, valor: v[soma], texto: reais(v[soma]), filtro: v.tipo + " " + nome,
-      lista: quais((f) => !f.erro && tipoDe(f) === v.tipo && f[campo].valor != null),
-    })));
-    if (!achar(lugar).children.length) achar(lugar).append(criar("li", { class: "nota" }, "Nenhum contrato " + nome + "."));
+  function mostrarMais() {
+    const proximo = tela.quantos;
+    mudar({ quantos: naLista.length });
+    achar("#lista").children[proximo].firstChild.focus({ preventScroll: true });
   }
-  const semValor = quais((f) => !f.erro && f.valor_mensal.valor == null && f.valor_total.valor == null).length;
-  achar("#nota-valores").textContent = "O mesmo contrato pode aparecer nas duas somas: não some uma com a outra." +
-    (semValor ? " " + plural(semValor, "contrato ficou", "contratos ficaram") + " de fora por não ter valor claro." : "");
 
-  // --- multas
+  // --- os fatos do assunto
 
-  function celulaDaMulta(linha) {
-    const total = linha.com_multa + linha.sem_multa;
-    if (linha.valor == null) {
-      const poucos = linha.com_multa < analise.minimo_para_comparar;
-      return criar("td", {}, poucos ? "Poucos para comparar" : "Empate",
-        criar("span", { class: "nota detalhe" }, linha.com_multa + " com multa, de " + total));
+  function mostrarFatos(assunto, modo) {
+    const { titulo, itens } = modo.fatos;
+    const maior = Math.max(1, ...itens.map((item) => item.valor));
+    achar("#titulo-dos-fatos").textContent = itens.length ? titulo : "";
+    achar("#fatos").replaceChildren(...itens.map((item) => criar("li", { "data-cor": item.ir || null }, criar("button", {
+      "aria-pressed": item.ir ? null : String(escolhido(item.nome, item.numeros)),
+      clicar: () => {
+        if (!item.ir) return escolherGrupo(item.nome, item.numeros);
+        escolherAssunto(item.ir);
+        achar(`#assuntos [data-cor=${item.ir}]`).focus();
+      },
+    },
+      criar("span", { class: "linha" }, criar("span", {}, item.nome), criar("span", {}, item.texto)),
+      criar("span", { class: "barra", style: `width:${(item.valor / maior) * 100}%` })))));
+    achar("#nota").textContent = modo.nota;
+    achar("#editar").hidden = assunto.id !== "clausulas";
+  }
+
+  // --- o leitor: o contrato marcado com as cores dos assuntos
+
+  const CORES = [["vencimentos", "Vencimentos"], ["multas", "Multas"], ["obrigacoes", "Obrigações"], ["rescisao", "Rescisão"], ["valores", "Valores"], ["clausulas", "Cláusulas"], ["partes", "Partes"]];
+  const ASSUNTO_DO_DADO = {
+    inicio: "vencimentos", vencimento: "vencimentos", multa_atraso: "multas", multa_rescisao: "multas", rescisao: "rescisao", aviso_previo: "rescisao",
+    valor_total: "valores", valor_mensal: "valores", dia_pagamento: "valores", tipo: "partes", parte: "partes", obrigacao: "obrigacoes", clausula: "clausulas",
+  };
+  // Uma frase pode ter vários assuntos. Com todos ligados, vale o primeiro desta ordem.
+  const ORDEM_DAS_CORES = ["vencimentos", "multas", "valores", "obrigacoes", "rescisao", "partes", "clausulas"];
+  const assuntoDoDado = (dado) => ASSUNTO_DO_DADO[dado.split("-")[0]];
+  const textos = new Map();
+  const aberto = { numero: null, ordem: [], cor: "" };
+
+  function abrirLeitor(n, ordem) {
+    esconderDica();
+    aberto.ordem = [...ordem];
+    aberto.cor = tela.assunto === "resumo" ? "" : tela.assunto;
+    achar("#leitor").classList.add("nos-dados");
+    if (!achar("#leitor").open) achar("#leitor").showModal();
+    mostrarContrato(n);
+  }
+
+  async function mostrarContrato(n) {
+    const ficha = fichas[n], posicao = aberto.ordem.indexOf(n);
+    aberto.numero = n;
+    achar("#nome-do-contrato").textContent = ficha.arquivo;
+    achar("#tipo-do-contrato").textContent = ficha.erro ? "" : tipoDe(ficha);
+    achar("#posicao").textContent = posicao + 1 + " de " + aberto.ordem.length;
+    achar("#anterior").disabled = posicao <= 0;
+    achar("#proximo").disabled = posicao >= aberto.ordem.length - 1;
+    achar("#cores-do-leitor").hidden = Boolean(ficha.erro);
+    achar("#papel").replaceChildren(criar("p", {}, ficha.erro || "Abrindo o texto do contrato."));
+    achar("#dados-do-contrato").scrollTop = achar("#papel").scrollTop = 0;
+    mostrarDados();
+    if (ficha.erro) return;
+    try {
+      if (!textos.has(n)) textos.set(n, await pedir(location.pathname.replace("/analises/", "/texto/") + "/" + n));
+    } catch (problema) {
+      if (aberto.numero === n) achar("#papel").replaceChildren(criar("p", {}, problema.erro));
+      return;
     }
-    const nome = linha.nome + " muito diferente em " + linha.tipo;
-    return criar("td", {},
-      criar("strong", {}, multa(linha)),
-      criar("span", { class: "nota detalhe" }, "em " + linha.iguais + " de " + linha.com_multa + " com multa",
-        linha.sem_multa ? criar("br") : null, linha.sem_multa ? plural(linha.sem_multa, "sem multa", "sem multa") : null),
-      linha.diferentes.length ? criar("button", { class: "discreto", clicar: () => filtrar(nome, linha.diferentes.map((d) => d.numero)) },
-        plural(linha.diferentes.length, "muito diferente", "muito diferentes")) : null);
-  }
-  achar("#nota-multas").textContent = "Só comparo quando há pelo menos " + analise.minimo_para_comparar + " contratos do mesmo tipo com multa.";
-  for (const { tipo } of analise.valores) {
-    const linhas = analise.multas.filter((linha) => linha.tipo === tipo);
-    achar("#multas tbody").append(criar("tr", {}, criar("th", { scope: "row" }, tipo), ...linhas.map(celulaDaMulta)));
+    if (aberto.numero !== n) return;  // a pessoa já passou para outro contrato
+    montarPapel(textos.get(n));
+    pintar();
   }
 
-  // --- filtros e ficha
+  function montarPapel(texto) {
+    if (!texto.length) {
+      achar("#papel").replaceChildren(criar("p", {}, "Esta análise foi feita antes de o programa guardar o texto. Analise os contratos de novo para ver as marcas."));
+      mostrarDados();  // agora com os trechos escritos ao lado
+      return;
+    }
+    achar("#papel").replaceChildren(...texto.map(({ titulo, pedacos }) => criar("p", { class: titulo ? "titulo" : null }, pedacos.map(([escrito, dados]) => {
+      if (!dados.length) return escrito;
+      const marca = criar("mark", { "data-dados": dados.join(" ") }, escrito);
+      marca.addEventListener("click", () => acenderDado(marca));
+      return marca;
+    }))));
+  }
 
-  for (const { tipo } of analise.valores) achar("#tipo").append(criar("option", { value: tipo }, tipo));
-  achar("#busca").addEventListener("input", mostrarLista);
-  achar("#tipo").addEventListener("change", mostrarLista);
-  achar("#filtro").addEventListener("click", () => filtrar(filtro.nome));
-  achar("#fechar").addEventListener("click", () => achar("#ficha").close());
-  // Clicar fora da folha também fecha.
-  achar("#ficha").addEventListener("click", (evento) => { if (evento.target === achar("#ficha")) achar("#ficha").close(); });
-  mostrarLista();
+  // Pinta as marcas da cor escolhida, ou de todas.
+  function pintar() {
+    for (const botao of achar("#cores-do-leitor").children) botao.setAttribute("aria-pressed", String(botao.dataset.valor === aberto.cor));
+    mostrarMarcador(achar("#cores-do-leitor"));
+    let primeira = null;
+    for (const marca of achar("#papel").querySelectorAll("mark")) {
+      const assuntos = marca.dataset.dados.split(" ").map(assuntoDoDado);
+      const cor = aberto.cor ? (assuntos.includes(aberto.cor) ? aberto.cor : null) : ORDEM_DAS_CORES.find((um) => assuntos.includes(um));
+      // Com todas as cores ligadas, a lista de cláusulas pintaria o contrato quase inteiro.
+      const pinta = cor && (aberto.cor || cor !== "clausulas");
+      marca.classList.toggle("sem-cor", !pinta);
+      if (pinta) marca.dataset.cor = cor; else delete marca.dataset.cor;
+      if (pinta && aberto.cor) primeira = primeira || marca;
+    }
+    if (primeira && !(celular.matches && achar("#leitor").classList.contains("nos-dados"))) levarAte(primeira, "auto");
+  }
+
+  function levarAte(elemento, jeito) {
+    elemento.scrollIntoView({ block: "center", behavior: calmo.matches ? "auto" : jeito || "smooth" });
+  }
+
+  function piscar(marcas) {
+    for (const marca of marcas) {
+      marca.classList.remove("piscar");
+      void marca.offsetWidth;  // recomeça a animação
+      marca.classList.add("piscar");
+    }
+  }
+
+  const contemDado = (marca, dado) => marca.dataset.dados.split(" ").includes(dado);
+
+  function irAteOTrecho(dado, botao) {
+    const marcas = [...achar("#papel").querySelectorAll("mark")].filter((m) => contemDado(m, dado));
+    if (!marcas.length) return;
+    virarPagina(false);
+    for (const aceso of document.querySelectorAll(".dado.aceso")) aceso.classList.remove("aceso");
+    botao.classList.add("aceso");
+    for (const marca of marcas) {
+      marca.classList.remove("sem-cor");
+      marca.dataset.cor = assuntoDoDado(dado);
+    }
+    levarAte(marcas[0]);
+    piscar(marcas);
+  }
+
+  function acenderDado(marca) {
+    if (marca.classList.contains("sem-cor")) return;
+    const botoes = [...document.querySelectorAll(".dado[data-dado]")].filter((b) => contemDado(marca, b.dataset.dado));
+    if (!botoes.length) return;
+    virarPagina(true);
+    for (const aceso of document.querySelectorAll(".dado.aceso")) aceso.classList.remove("aceso");
+    const daCor = botoes.filter((b) => assuntoDoDado(b.dataset.dado) === marca.dataset.cor);
+    for (const botao of daCor.length ? daCor : botoes) botao.classList.add("aceso");
+    levarAte((daCor[0] || botoes[0]));
+  }
+
+  // No celular, aparece uma página de cada vez: os dados ou o contrato.
+  function virarPagina(nosDados) {
+    achar("#leitor").classList.toggle("nos-dados", nosDados);
+    achar("#trocar").textContent = nosDados ? "Ver o contrato" : "Ver os dados";
+  }
+
+  function mostrarDados() {
+    const n = aberto.numero, ficha = fichas[n], lugar = achar("#dados-do-contrato");
+    virarPagina(achar("#leitor").classList.contains("nos-dados"));
+    achar("#trocar").hidden = Boolean(ficha.erro);
+    if (ficha.erro) {
+      lugar.replaceChildren(criar("section", { class: "confira" }, criar("strong", {}, "Este contrato não foi lido"), criar("p", {}, ficha.erro)));
+      return;
+    }
+    const semTexto = textos.has(n) && !textos.get(n).length;
+
+    function dado(id, nome, valor, { trecho = "", detalhe = "", largo = false } = {}) {
+      const conteudo = [
+        nome ? criar("span", { class: "nome" }, nome) : null,
+        criar("span", { class: "valor" }, valor, detalhe ? criar("small", {}, detalhe) : null, semTexto && trecho && !largo ? criar("small", {}, "“" + trecho + "”") : null)];
+      const classe = "dado" + (largo ? " largo" : "");
+      if (!trecho || semTexto) return criar("div", { class: classe }, ...conteudo);
+      const botao = criar("button", { class: classe, "data-dado": id, title: "Mostrar no contrato" }, ...conteudo);
+      botao.addEventListener("click", () => irAteOTrecho(id, botao));
+      return botao;
+    }
+
+    function campo(id, nome, escrever, detalhe = "") {
+      const achado = ficha[id];
+      if (achado.valor != null) return dado(id, nome, criar("b", {}, escrever(achado)), { trecho: achado.trecho, detalhe: detalhe || achado.aviso });
+      return dado(id, nome, criar("span", { class: achado.duvida ? "duvida" : "" }, achado.duvida ? "confira" : "em branco"), { trecho: achado.trecho, detalhe: achado.aviso });
+    }
+
+    const clausulas = ficha.clausulas.map((c, i) => [c, i]).sort(([a], [b]) => peso(a) - peso(b));
+    const secoes = {
+      vencimentos: [campo("vencimento", "Vencimento", (a) => dataBR(a.valor), ficha.vencimento.valor ? maiuscula(quantoFalta(analise.contratos[n].dias)) + (ficha.vencimento.calculado ? ". Data calculada a partir do prazo" : "") : ""),
+        campo("inicio", "Início", (a) => dataBR(a.valor))],
+      multas: [campo("multa_atraso", "Por atraso", multa), campo("multa_rescisao", "Por rescisão", multa)],
+      obrigacoes: ficha.obrigacoes.length ? ficha.obrigacoes.map((o, i) => dado("obrigacao-" + i, "", [
+        o.parte === SEM_DONO ? criar("span", { class: "duvida" }, "não diz quem deve cumprir") : criar("b", {}, o.parte), criar("small", {}, o.texto)], { trecho: o.texto, largo: true }))
+        : [criar("p", { class: "nota" }, "Não encontrei obrigações neste contrato.")],
+      rescisao: [ficha.rescisao.valor == null ? dado("rescisao", "Cláusula", criar("span", { class: "falta" }, "não encontrada"))
+        : dado("rescisao", "Cláusula", criar("b", {}, "encontrada"), { trecho: ficha.rescisao.trecho }),
+        campo("aviso_previo", "Aviso prévio", (a) => prazo(a.valor, a.unidade))],
+      valores: [campo("valor_mensal", "Por mês", (a) => reais(a.valor)), campo("valor_total", "No total", (a) => reais(a.valor)), campo("dia_pagamento", "Dia de pagar", (a) => String(a.valor))],
+      clausulas: clausulas.map(([c, i]) => dado("clausula-" + i, c.nome,
+        criar("span", { class: { [FALTA]: "falta", confira: "duvida" }[c.situacao] || "" }, c.situacao), { trecho: c.trecho })),
+      partes: ficha.partes.length ? ficha.partes.map((p, i) => dado("parte-" + i, maiuscula(p.papel.toLowerCase()), criar("b", {}, p.nome), { trecho: p.trecho, detalhe: p.documento || p.aviso }))
+        : [criar("p", { class: "nota" }, "Não encontrei as partes deste contrato.")],
+    };
+    const avisos = [...new Set([...(motivos.get(n) || []), ...ficha.conferir.filter((i) => i.duvida).map((i) => i.motivo.replace(/\.$/, ""))])];
+    lugar.replaceChildren(...[
+      avisos.length ? criar("section", { class: "confira" }, criar("strong", {}, "Confira"), criar("ul", {}, avisos.map((a) => criar("li", {}, a)))) : null,
+      ...CORES.filter(([id]) => !aberto.cor || aberto.cor === id).map(([id, nome]) =>
+        criar("section", { class: "bloco", "data-cor": id }, criar("h3", {}, nome), ...secoes[id])),
+    ].filter(Boolean));
+  }
+  const peso = (clausula) => [FALTA, "confira", "encontrada"].indexOf(clausula.situacao);
+
+  function folhear(passo) {
+    const proximo = aberto.ordem[aberto.ordem.indexOf(aberto.numero) + passo];
+    if (proximo != null) mostrarContrato(proximo);
+  }
+  achar("#anterior").addEventListener("click", () => folhear(-1));
+  achar("#proximo").addEventListener("click", () => folhear(1));
+  achar("#leitor").addEventListener("keydown", (evento) => {
+    if (evento.key === "ArrowLeft") folhear(-1);
+    if (evento.key === "ArrowRight") folhear(1);
+  });
+  achar("#trocar").addEventListener("click", () => {
+    virarPagina(!achar("#leitor").classList.contains("nos-dados"));
+    pintar();
+  });
+  achar("#fechar").addEventListener("click", () => achar("#leitor").close());
+
+  // --- montar o que não muda
+
+  const naoLidos = analise.numeros.contratos - analise.numeros.lidos;
+  achar("#titulo").textContent = plural(analise.numeros.contratos, "contrato", "contratos");
+  achar("#situacao").textContent = "Situação em " + dataBR(analise.hoje) + (naoLidos ? ". " + plural(naoLidos, "não foi lido", "não foram lidos") : "");
+
+  achar("#assuntos").append(...analise.assuntos[""].map((a) =>
+    criar("button", { "data-cor": a.id, clicar: () => escolherAssunto(a.id) }, a.nome, criar("span", {}))));
+  const tipos = Object.keys(analise.assuntos);
+  achar("#tipos").hidden = tipos.length < 3;  // com um tipo só, não há o que escolher
+  achar("#tipos").append(...tipos.map((tipo) =>
+    criar("button", { "data-tipo": tipo, clicar: () => mudar({ tipo, grupo: null }) }, tipo || "Todos os tipos")));
+  achar("#cores-do-leitor").append(...[["", "Tudo"], ...CORES].map(([id, nome]) => criar("button", {
+    "data-cor": id || "resumo", "data-valor": id, clicar: () => { aberto.cor = id; mostrarDados(); pintar(); },
+  }, nome)));
+
+  let espera = 0;
+  achar("#busca").addEventListener("input", () => {
+    clearTimeout(espera);
+    espera = setTimeout(() => mudar({ busca: limpar(achar("#busca").value.trim()) }), 120);
+  });
+  let larguraAnterior = innerWidth;
+  addEventListener("resize", () => {
+    if (innerWidth === larguraAnterior) return;  // no celular, rolar a página também muda a altura
+    larguraAnterior = innerWidth;
+    arrumarMesa(modoAtual());
+  });
+
+  achar("#editar").addEventListener("click", () => editarClausulas({
+    analise: decodeURIComponent(location.pathname.split("/").pop()),
+    tipo: tela.tipo === SEM_TIPO ? "Outro" : tela.tipo,
+    pronto: ({ reconferidos, antigos }) => {
+      sessionStorage.setItem("recado", "Lista salva. " + (reconferidos ? "Conferi de novo " + plural(reconferidos, "contrato", "contratos") + "." : "")
+        + (antigos ? " Para valer nos contratos desta análise antiga, envie os arquivos de novo." : ""));
+      location.reload();
+    },
+  }).catch((problema) => avisar(problema.erro)));
+
+  function avisar(mensagem) {
+    achar("#recado").textContent = mensagem;
+    achar("#recado").hidden = false;
+    setTimeout(() => { achar("#recado").hidden = true; }, 7000);
+  }
+  if (sessionStorage.getItem("recado")) {
+    avisar(sessionStorage.getItem("recado"));
+    sessionStorage.removeItem("recado");
+  }
+
+  const pedido = location.hash.slice(1);
+  if (vista().some((a) => a.id === pedido)) tela.assunto = pedido;
+  desenhar();
+  document.fonts.ready.then(() => mostrarMarcador(achar("#assuntos")));  // a letra nova muda a largura dos marcadores
 </script>
 </body>
 </html>

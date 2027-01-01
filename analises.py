@@ -8,6 +8,7 @@ from datetime import date
 
 import pandas as pd
 
+from assuntos import montar_assuntos
 from regras.multas import texto_da_multa
 
 SEM_TIPO = "Não identificado"
@@ -24,6 +25,7 @@ def fazer_analises(fichas, hoje=None):
     tabela = _montar_tabela(fichas, hoje)
     lidos = tabela[~tabela["erro"]]
     multas = _comparar_multas(lidos)
+    olhar_primeiro = _olhar_primeiro(tabela, multas)
     return {
         "hoje": hoje.isoformat(),
         "numeros": {
@@ -42,7 +44,8 @@ def fazer_analises(fichas, hoje=None):
         "valores": _somar_valores(lidos),
         "multas": multas,
         "clausulas": _contar_clausulas(lidos),
-        "olhar_primeiro": _olhar_primeiro(tabela, multas),
+        "olhar_primeiro": olhar_primeiro,
+        "assuntos": montar_assuntos(fichas, tabela, multas, olhar_primeiro, hoje),
         "minimo_para_comparar": MINIMO_PARA_COMPARAR,
     }
 

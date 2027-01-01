@@ -96,5 +96,17 @@ class Planilha(unittest.TestCase):
         self.assertIn("Contratos vencidos", textos)
 
 
+class ResumoDosAssuntos(unittest.TestCase):
+    def test_mostra_obrigacoes_e_aviso_previo(self):
+        uma = ficha("a", rescisao="Pode sair.", aviso_previo=(30, "dias"))
+        uma["obrigacoes"] = [{"parte": "LOCADORA", "texto": "Deverá pintar."}, {"parte": "LOCADORA", "texto": "Deverá limpar."}]
+        fichas = [uma, ficha("b")]
+        arquivo = montar_planilha(fichas, fazer_analises(fichas))
+        linhas = [linha[:3] for linha in load_workbook(io.BytesIO(arquivo))["Resumo"].iter_rows(values_only=True)]
+        self.assertIn(("Locador", 2, 1), linhas)
+        self.assertIn(("30 dias", 1, None), linhas)
+        self.assertIn(("Sem cláusula", 1, None), linhas)
+
+
 if __name__ == "__main__":
     unittest.main()

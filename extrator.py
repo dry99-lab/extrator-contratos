@@ -10,11 +10,12 @@ from datetime import date
 from pathlib import Path
 
 from leitura import ANOTACOES, SEM_TEXTO, TEXTO, ErroDeLeitura, ler_contrato
+from marcas import juntar_texto, marcar_texto
 from regras.datas import achar_dia_do_pagamento, achar_prazo
 from regras.multas import achar_multas
 from regras.obrigacoes import achar_obrigacoes
 from regras.obrigatorias import conferir_clausulas, ler_lista
-from regras.partes import achar_partes, achar_tipo
+from regras.partes import Parte, achar_partes, achar_tipo
 from regras.rescisao import achar_rescisao
 from regras.texto import separar_clausulas
 from regras.valores import achar_valores
@@ -34,10 +35,17 @@ CAMPOS = {
 }
 
 
-def analisar_varios(caminhos, lista=None):
-    """Analisa vários contratos. Um arquivo com erro não atrapalha os outros."""
+def analisar_varios(caminhos, lista=None, avisar=lambda feitos: None):
+    """Analisa vários contratos. Um arquivo com erro não atrapalha os outros.
+
+    avisar é chamado depois de cada contrato, para a tela mostrar o andamento.
+    """
     lista = lista or ler_lista()
-    return [analisar_arquivo(caminho, lista) for caminho in caminhos]
+    fichas = []
+    for caminho in caminhos:
+        fichas.append(analisar_arquivo(caminho, lista))
+        avisar(len(fichas))
+    return fichas
 
 
 def analisar_arquivo(caminho, lista=None):
@@ -77,24 +85,46 @@ def _montar_ficha(nome, contrato, lista):
         if achado.valor is None and not achado.aviso:
             achado.aviso = f"Não encontrei: {CAMPOS[campo]}"
 
-    def prova(*achados):
-        return next((achado.trecho for achado in achados if achado.valor is not None), "")
-
-    provas = {
-        "Valor": prova(valor_total, valor_mensal),
-        "Prazo": prova(vencimento),
-        "Multa": prova(multa_atraso, multa_rescisao),
-        "Rescisão": prova(rescisao),
-    }
-    return {
+    ficha = {
         "arquivo": nome,
         "erro": "",
         "conferir": _juntar_motivos(contrato, achados.values(), partes),
         "partes": [asdict(parte) for parte in partes],
         "obrigacoes": [asdict(obrigacao) for obrigacao in achar_obrigacoes(clausulas)],
-        "clausulas": [asdict(c) for c in conferir_clausulas(clausulas, tipo.valor, partes, lista, provas)],
         **{campo: _para_json(achado) for campo, achado in achados.items()},
     }
+    _conferir_lista(ficha, contrato[TEXTO], lista)
+    return ficha
+
+
+def reconferir(ficha, lista):
+    """Confere de novo as cláusulas, quando a lista muda depois da análise.
+
+    As análises antigas não têm o texto do contrato e ficam como estavam.
+    Devolve True se conseguiu conferir.
+    """
+    if not ficha.get("texto"):
+        return False
+    _conferir_lista(ficha, juntar_texto(ficha["texto"]), lista)
+    return True
+
+
+def _conferir_lista(ficha, paragrafos, lista):
+    """Preenche as cláusulas da ficha e marca o texto do contrato."""
+
+    def prova(*campos):
+        return next((ficha[campo]["trecho"] for campo in campos if ficha[campo]["valor"] is not None), "")
+
+    provas = {
+        "Valor": prova("valor_total", "valor_mensal"),
+        "Prazo": prova("vencimento"),
+        "Multa": prova("multa_atraso", "multa_rescisao"),
+        "Rescisão": prova("rescisao"),
+    }
+    partes = [Parte(**parte) for parte in ficha["partes"]]
+    clausulas = conferir_clausulas(separar_clausulas(paragrafos), ficha["tipo"]["valor"], partes, lista, provas)
+    ficha["clausulas"] = [asdict(clausula) for clausula in clausulas]
+    ficha["texto"] = marcar_texto(paragrafos, ficha)
 
 
 def _juntar_motivos(contrato, achados, partes):
@@ -134,5 +164,6 @@ def _ficha_com_erro(nome, mensagem):
         "partes": [],
         "obrigacoes": [],
         "clausulas": [],
+        "texto": [],
         **{campo: dict(vazio) for campo in CAMPOS},
     }

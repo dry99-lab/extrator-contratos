@@ -12,6 +12,7 @@ import base64
 import errno
 import hmac
 import json
+import os
 import re
 import secrets
 import socket
@@ -25,10 +26,10 @@ from threading import Thread
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from analises import fazer_analises
-from extrator import analisar_varios
+from extrator import analisar_varios, reconferir
 from gerar_carteira import gravar_carteira
 from planilha import montar_planilha
-from regras.obrigatorias import ErroNaLista, ler_lista
+from regras.obrigatorias import ARQUIVO, ErroNaLista, ler_lista, mudar_lista
 
 PASTA = Path(__file__).resolve().parent
 PASTA_RESULTADOS = PASTA / "resultados"
@@ -101,7 +102,7 @@ def _ocupar_porta(porta):
     return servidor
 
 
-def criar_servidor(pasta_resultados=PASTA_RESULTADOS, porta=0):
+def criar_servidor(pasta_resultados=PASTA_RESULTADOS, porta=0, lista=ARQUIVO):
     """Prepara o servidor. Porta 0 significa: use qualquer uma que esteja livre."""
     for tentativa in range(10):
         try:
@@ -111,13 +112,16 @@ def criar_servidor(pasta_resultados=PASTA_RESULTADOS, porta=0):
             if porta or tentativa == 9:
                 raise
     servidor.pasta_resultados = Path(pasta_resultados)
+    servidor.lista = Path(lista)  # o arquivo das cláusulas obrigatórias
+    servidor.andamento = {"feitos": 0, "total": 0}
     # Todo nome que termina em .localhost é este computador. Um nome diferente a
     # cada vez impede que o navegador mostre a chave a outros programas daqui.
     servidor.site = f"extrator-{secrets.token_hex(8)}.localhost:{servidor.server_port}"
     servidor.chave = secrets.token_urlsafe(32)
     servidor.endereco = f"http://{servidor.site}/?chave={servidor.chave}"
     if servidor.par:
-        servidor.par.pasta_resultados = servidor.pasta_resultados
+        servidor.par.pasta_resultados, servidor.par.lista = servidor.pasta_resultados, servidor.lista
+        servidor.par.andamento = servidor.andamento
         servidor.par.site, servidor.par.chave = servidor.site, servidor.chave
     return servidor
 
@@ -209,8 +213,30 @@ class Atendente(BaseHTTPRequestHandler):
                 EXCEL,
                 {"Content-Disposition": f'attachment; filename="{nome}"'},
             )
+        elif caminho.startswith("/texto/"):
+            self._responder(200, json.dumps(self._texto_do_contrato(caminho)), "application/json")
+        elif caminho == "/clausulas":
+            self._responder(200, json.dumps(self._ler_clausulas()), "application/json")
+        elif caminho == "/andamento":
+            self._responder(200, json.dumps(self.server.andamento), "application/json")
         else:
             raise PedidoInvalido(404, "Página não encontrada.")
+
+    def _texto_do_contrato(self, caminho):
+        """O texto marcado de um contrato: /texto/nome-da-analise/número"""
+        nome, _, numero = unquote(caminho.removeprefix("/texto/")).rpartition("/")
+        fichas = ler_analise(self._achar_analise(nome))
+        if not re.fullmatch(r"[0-9]{1,4}", numero) or int(numero) >= len(fichas):
+            raise PedidoInvalido(404, "Esse contrato não está nesta análise.")
+        return fichas[int(numero)].get("texto", [])
+
+    def _ler_clausulas(self):
+        """A lista de cláusulas obrigatórias, para a pessoa mudar na tela."""
+        try:
+            lista = ler_lista(self.server.lista)
+        except ErroNaLista as erro:
+            raise PedidoInvalido(400, str(erro)) from erro
+        return {"nomes": ["Partes", *lista["como_reconhecer"]], "obrigatorias": lista["obrigatorias"]}
 
     def _historico(self):
         """As análises salvas, da mais nova para a mais antiga."""
@@ -228,7 +254,12 @@ class Atendente(BaseHTTPRequestHandler):
     # --- ações
 
     def _executar(self):
-        acoes = {"/analisar": self._analisar, "/exemplos": self._analisar_exemplos, "/apagar": self._apagar}
+        acoes = {
+            "/analisar": self._analisar,
+            "/exemplos": self._analisar_exemplos,
+            "/clausulas": self._mudar_clausulas,
+            "/apagar": self._apagar,
+        }
         if self.path not in acoes:
             raise PedidoInvalido(404, "Ação não encontrada.")
         resposta = acoes[self.path](self._ler_pedido())
@@ -284,8 +315,11 @@ class Atendente(BaseHTTPRequestHandler):
 
     def _salvar(self, caminhos, titulo=None):
         """Analisa os contratos e guarda só as fichas, sem os arquivos."""
+        andamento = self.server.andamento
+        andamento.update(feitos=0, total=len(caminhos))
         try:
-            fichas = analisar_varios(caminhos, ler_lista())
+            lista = ler_lista(self.server.lista)
+            fichas = analisar_varios(caminhos, lista, lambda feitos: andamento.update(feitos=feitos))
         except ErroNaLista as erro:
             raise PedidoInvalido(400, str(erro)) from erro
         if titulo is None:
@@ -295,8 +329,23 @@ class Atendente(BaseHTTPRequestHandler):
         nome, numero = f"{datetime.now():%Y-%m-%d %Hh%Mm%S} - {titulo}", 1
         while (arquivo := pasta / (nome + (f" ({numero})" if numero > 1 else "") + ".json")).exists():
             numero += 1
-        arquivo.write_text(json.dumps(fichas, ensure_ascii=False, indent=1), encoding="utf-8")
+        gravar_analise(arquivo, fichas)
         return {"pagina": "/analises/" + quote(arquivo.name)}
+
+    def _mudar_clausulas(self, pedido):
+        """Grava a lista e confere de novo a análise que está aberta."""
+        arquivo = self._achar_analise(pedido["analise"]) if pedido.get("analise") else None
+        try:
+            lista = mudar_lista(pedido.get("obrigatorias"), pedido.get("novas", {}), self.server.lista)
+        except ErroNaLista as erro:
+            raise PedidoInvalido(400, str(erro)) from erro
+        if not arquivo:
+            return {"reconferidos": 0, "antigos": 0}
+        fichas, datas = ler_analise(arquivo), arquivo.stat()
+        reconferidos = sum(reconferir(ficha, lista) for ficha in fichas)
+        gravar_analise(arquivo, fichas)
+        os.utime(arquivo, ns=(datas.st_atime_ns, datas.st_mtime_ns))  # continua no mesmo lugar do histórico
+        return {"reconferidos": reconferidos, "antigos": sum("texto" not in ficha for ficha in fichas)}
 
     def _apagar(self, pedido):
         self._achar_analise(pedido.get("nome")).unlink()
@@ -343,6 +392,13 @@ def ler_analise(arquivo):
     return json.loads(arquivo.read_text(encoding="utf-8"))
 
 
+def gravar_analise(arquivo, fichas):
+    # Grava primeiro em outro arquivo: se algo falhar no meio, a análise continua inteira.
+    novo = arquivo.with_suffix(".novo")
+    novo.write_text(json.dumps(fichas, ensure_ascii=False, indent=1), encoding="utf-8")
+    novo.replace(arquivo)
+
+
 # --- as telas
 
 
@@ -363,7 +419,10 @@ def montar_tela_inicial(historico):
 
 def montar_painel(arquivo):
     fichas = ler_analise(arquivo)
-    dados = json.dumps({"fichas": fichas, "analise": fazer_analises(fichas)}, ensure_ascii=False, allow_nan=False)
+    analise = fazer_analises(fichas)
+    for ficha in fichas:
+        ficha.pop("texto", None)  # a tela pede o texto só do contrato que for aberto
+    dados = json.dumps({"fichas": fichas, "analise": analise}, ensure_ascii=False, allow_nan=False)
     # Sem o sinal "<", nenhum texto de contrato consegue virar código na página.
     return _montar_pagina(
         "painel.html", planilha="/planilha/" + escape(quote(arquivo.name)), dados=dados.replace("<", "\\u003c")
@@ -373,6 +432,7 @@ def montar_painel(arquivo):
 def _montar_pagina(modelo, **conteudos):
     """Troca cada {{marca}} do modelo pelo conteúdo dela, em uma passada só."""
     conteudos["cores"] = ler_cores()
+    conteudos["comum"] = (PASTA / "comum.js").read_text(encoding="utf-8")
     pagina = (PASTA / modelo).read_text(encoding="utf-8")
     return re.sub(r"\{\{(\w+)\}\}", lambda marca: conteudos[marca[1]], pagina)
 

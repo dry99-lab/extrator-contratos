@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 
+from regras.datas import DATA, DURACAO
 from regras.partes import PAPEL
 from regras.texto import separar_frases, simplificar
 
@@ -37,6 +38,11 @@ ALGUEM_DEVE = re.compile(
 PELO_RESPONSAVEL = re.compile(rf"\bpel[oa]s?\s+{QUEM}")
 PAGAR_MULTA = re.compile(r"\bpag\w+\s+(?:\w+\s+){0,4}multa\b")
 
+# "em até 15 dias", "no prazo de cinco dias", "até 10/02/2027", "até o dia 5"
+TEM_PRAZO = re.compile(
+    rf"\b(?:em\s+ate|ate|prazo(?:\s+maximo)?\s+de|dentro\s+de|em)\s+(?:o\s+dia\s+)?(?:{DURACAO.pattern}|{DATA}|(?<=dia\s)\d)"
+)
+
 ITEM = re.compile(r"^(?:[a-z]\)|[ivx]+\s*[-–)]|\d+(?:\.\d+)*\s*[.)-]|[-•–])\s*(?P<primeira>\w+)")
 COMECO_DA_LISTA = re.compile(r"(?<=:)\s+(?=(?:a|i|1)\s*[)–-])")
 
@@ -67,6 +73,11 @@ def achar_obrigacoes(clausulas):
                 continue
             obrigacoes += _ler_frases(clausula, paragrafo, dono_do_titulo)
     return obrigacoes
+
+
+def tem_prazo(texto):
+    """A obrigação diz até quando deve ser cumprida?"""
+    return bool(TEM_PRAZO.search(simplificar(texto)))
 
 
 def _separar_listas(paragrafos):

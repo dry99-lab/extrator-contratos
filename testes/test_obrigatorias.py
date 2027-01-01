@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from apoio import PASTA, contrato
-from regras.obrigatorias import (CONFIRA, ENCONTRADA, NAO_ENCONTRADA, ErroNaLista, conferir_clausulas, ler_lista)
+from regras.obrigatorias import (CONFIRA, ENCONTRADA, NAO_ENCONTRADA, ErroNaLista, conferir_clausulas, ler_lista, mudar_lista)
 
 LISTA = {
     "obrigatorias": {"Aluguel": ["Foro", "Multa", "Objeto"], "Outro": ["Foro"]},
@@ -75,6 +75,41 @@ class ArquivoDaLista(unittest.TestCase):
     def test_clausula_sem_explicacao_diz_o_nome(self):
         lista = {"obrigatorias": {"Outro": ["Sigilo"]}, "como_reconhecer": {}}
         self.assertIn("Sigilo", self.erro(json.dumps(lista)))
+
+
+class MudarALista(unittest.TestCase):
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.caminho = Path(pasta.name) / "lista.json"
+        self.caminho.write_text((PASTA / "clausulas_obrigatorias.json").read_text(encoding="utf-8"), encoding="utf-8")
+
+    def test_grava_as_escolhas_e_mantem_o_resto(self):
+        antes = ler_lista(self.caminho)
+        mudar_lista({"Aluguel": ["Foro", "Seguro"]}, {"Seguro": ["seguro", "apólice"]}, self.caminho)
+        depois = ler_lista(self.caminho)
+        self.assertEqual(depois["obrigatorias"]["Aluguel"], ["Foro", "Seguro"])
+        self.assertEqual(depois["como_reconhecer"]["Seguro"], {"titulo": ["seguro", "apólice"], "texto": ["seguro", "apólice"]})
+        self.assertEqual(depois["obrigatorias"]["Honorários"], antes["obrigatorias"]["Honorários"])
+        self.assertEqual(depois["leia_antes"], antes["leia_antes"])
+        # O arquivo continua fácil de ler: cada lista curta em uma linha só.
+        gravado = self.caminho.read_bytes().decode("utf-8")
+        self.assertIn('"Aluguel": ["Foro", "Seguro"],\n', gravado)
+
+    def test_escolha_errada_nao_estraga_o_arquivo(self):
+        antes = self.caminho.read_bytes()
+        for escolhas, novas in (
+            ({"Aluguel": ["Não existe"]}, {}), ({"Aluguel": "Foro"}, {}), ({"Tipo novo": ["Foro"]}, {}),
+            ({}, {"Seguro": []}), ({}, {"  ": ["a"]}), ({}, {"Foro": ["outra coisa"]}), ([], {}), ({}, []),
+        ):  # fmt: skip
+            with self.subTest(escolhas=escolhas, novas=novas):
+                with self.assertRaises(ErroNaLista):
+                    mudar_lista(escolhas, novas, self.caminho)
+                self.assertEqual(self.caminho.read_bytes(), antes)
+
+    def test_tipo_sem_nenhuma_clausula_obrigatoria(self):
+        lista = {**LISTA, "obrigatorias": {"Aluguel": [], "Outro": ["Foro"]}}
+        self.assertEqual(situacoes("DO OBJETO\nUma casa.", lista=lista), {})
 
 
 if __name__ == "__main__":

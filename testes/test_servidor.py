@@ -11,6 +11,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 import apoio  # noqa: F401  (ensina o Python a achar os arquivos do projeto)
+from regras.obrigatorias import ARQUIVO, ler_lista
 from servidor import criar_servidor
 
 CONTRATO = """CONTRATO DE LOCAÇÃO
@@ -30,7 +31,10 @@ class TesteDoServidor(unittest.TestCase):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
         self.resultados = Path(pasta.name) / "resultados"
-        self.servidor = criar_servidor(self.resultados)
+        # Uma cópia da lista, para os testes não mudarem a lista de verdade.
+        self.lista = Path(pasta.name) / "clausulas.json"
+        self.lista.write_bytes(ARQUIVO.read_bytes())
+        self.servidor = criar_servidor(self.resultados, lista=self.lista)
         threading.Thread(target=self.servidor.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(self.servidor.server_close)
         self.addCleanup(self.servidor.shutdown)
@@ -85,6 +89,73 @@ class Protecao(TesteDoServidor):
         resposta, _ = self.pedir("GET", "/")
         self.assertIn("default-src 'none'", resposta.headers["Content-Security-Policy"])
         self.assertEqual(resposta.headers["Cache-Control"], "no-store")
+
+
+class TelaNova(TesteDoServidor):
+    def dados(self, pagina):
+        corpo = self.pedir("GET", pagina)[1].decode()
+        return json.loads(re.search(r'id="dados">(.*?)</script>', corpo, re.S)[1])
+
+    def test_o_texto_do_contrato_vem_so_quando_pedem(self):
+        pagina = self.analisar(arquivo("a.txt"), arquivo("b.txt"))
+        self.assertNotIn("texto", self.dados(pagina)["fichas"][0])
+        resposta, corpo = self.pedir("GET", pagina.replace("/analises/", "/texto/") + "/1")
+        self.assertEqual(resposta.status, 200)
+        self.assertEqual(json.loads(corpo)[0]["pedacos"][0][0], "CONTRATO DE LOCAÇÃO")
+
+    def test_texto_que_nao_existe(self):
+        pagina = self.analisar(arquivo("a.txt")).replace("/analises/", "/texto/")
+        for fim in ("/1", "/-1", "/x", "", "/0/0"):
+            with self.subTest(fim):
+                self.assertEqual(self.pedir("GET", pagina + fim)[0].status, 404)
+        self.assertEqual(self.pedir("GET", pagina + "/0", Cookie=None)[0].status, 403)
+
+    def test_abre_analise_antiga_sem_texto(self):
+        pagina = self.analisar(arquivo("a.txt"))
+        salvo = next(self.resultados.iterdir())
+        fichas = json.loads(salvo.read_text(encoding="utf-8"))
+        del fichas[0]["texto"]
+        salvo.write_text(json.dumps(fichas), encoding="utf-8")
+        self.assertEqual(self.pedir("GET", pagina)[0].status, 200)
+        resposta, corpo = self.pedir("GET", pagina.replace("/analises/", "/texto/") + "/0")
+        self.assertEqual((resposta.status, json.loads(corpo)), (200, []))
+
+    def test_mudar_a_lista_reconfere_a_analise_aberta(self):
+        pagina = self.analisar(arquivo("a.txt"))
+        nome = next(self.resultados.iterdir()).name
+        hora = next(self.resultados.iterdir()).stat().st_mtime
+        antes = [c["nome"] for c in self.dados(pagina)["fichas"][0]["clausulas"]]
+        self.assertIn("Foro", antes)
+        resposta, corpo = self.pedir(
+            "POST", "/clausulas", {"obrigatorias": {"Aluguel": ["Prazo", "Seguro"]}, "novas": {"Seguro": ["seguro"]}, "analise": nome}
+        )
+        self.assertEqual(resposta.status, 200, corpo)
+        self.assertEqual(json.loads(corpo), {"reconferidos": 1, "antigos": 0})
+        self.assertEqual([c["nome"] for c in self.dados(pagina)["fichas"][0]["clausulas"]], ["Prazo", "Seguro"])
+        self.assertEqual(ler_lista(self.lista)["obrigatorias"]["Aluguel"], ["Prazo", "Seguro"])
+        self.assertAlmostEqual(next(self.resultados.iterdir()).stat().st_mtime, hora, 2)  # não muda a ordem do histórico
+
+    def test_lista_de_clausulas_para_a_tela(self):
+        resposta, corpo = self.pedir("GET", "/clausulas")
+        self.assertEqual(resposta.status, 200)
+        self.assertIn("Foro", json.loads(corpo)["nomes"])
+        self.assertIn("Partes", json.loads(corpo)["nomes"])
+        self.assertIn("Outro", json.loads(corpo)["obrigatorias"])
+
+    def test_lista_errada_explica_e_nao_grava(self):
+        antes = self.lista.read_bytes()
+        for pedido in ({}, {"obrigatorias": {"Aluguel": ["Inventada"]}}, {"obrigatorias": {}, "analise": "../x.json"}):
+            with self.subTest(pedido):
+                resposta, corpo = self.pedir("POST", "/clausulas", pedido)
+                self.assertIn(resposta.status, (400, 404))
+                self.assertTrue(json.loads(corpo)["erro"])
+                self.assertEqual(self.lista.read_bytes(), antes)
+        self.assertEqual(self.pedir("POST", "/clausulas", {"obrigatorias": {}}, X_Extrator=None)[0].status, 403)
+
+    def test_andamento(self):
+        self.assertEqual(json.loads(self.pedir("GET", "/andamento")[1]), {"feitos": 0, "total": 0})
+        self.analisar(arquivo("a.txt"), arquivo("b.txt"))
+        self.assertEqual(json.loads(self.pedir("GET", "/andamento")[1]), {"feitos": 2, "total": 2})
 
 
 class Uso(TesteDoServidor):

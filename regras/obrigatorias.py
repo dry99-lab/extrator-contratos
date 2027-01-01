@@ -36,9 +36,53 @@ def ler_lista(caminho=ARQUIVO):
         ) from erro
     except OSError as erro:
         raise ErroNaLista(f"Não encontrei o arquivo {Path(caminho).name}.") from erro
+    _conferir_formato(lista, Path(caminho).name)
+    return lista
 
+
+def mudar_lista(escolhas, novas, caminho=ARQUIVO):
+    """Grava as escolhas feitas na tela.
+
+    escolhas: {"Aluguel": ["Objeto", "Foro"]}, só com os tipos que mudaram.
+    novas: {"Seguro": ["seguro", "apólice"]}, as cláusulas criadas agora e as
+    palavras que ajudam a encontrá-las.
+    """
+    lista = ler_lista(caminho)
+    if not isinstance(escolhas, dict) or not isinstance(novas, dict):
+        raise ErroNaLista("Não entendi as mudanças da lista. Recarregue a página.")
+    for nome, palavras in novas.items():
+        if not nome.strip() or nome == "Partes" or nome in lista["como_reconhecer"]:
+            raise ErroNaLista(f'Já existe uma cláusula "{nome}".' if nome.strip() else "Escreva o nome da cláusula nova.")
+        if not palavras or not _sao_textos(palavras):
+            raise ErroNaLista(f'Escreva pelo menos uma palavra que ajude a encontrar a cláusula "{nome}".')
+        lista["como_reconhecer"][nome] = {"titulo": palavras, "texto": palavras}
+    for tipo, nomes in escolhas.items():
+        if tipo not in lista["obrigatorias"]:
+            raise ErroNaLista(f'Não conheço o tipo de contrato "{tipo}".')
+        lista["obrigatorias"][tipo] = nomes
+    _conferir_formato(lista, Path(caminho).name)
+
+    # Grava primeiro em outro arquivo: se algo falhar no meio, a lista continua inteira.
+    novo = Path(caminho).with_suffix(".novo")
+    novo.write_text(_escrever_lista(lista), encoding="utf-8", newline="\n")
+    novo.replace(caminho)
+    return lista
+
+
+def _escrever_lista(lista):
+    """O texto do arquivo, com cada lista curta em uma linha só, para ser fácil de ler."""
+
+    def juntar(achado):
+        em_uma_linha = re.sub(r"(?<=\[)\n\s*|\n\s*(?=\]$)", "", achado[0])
+        em_uma_linha = re.sub(r"\n\s*", " ", em_uma_linha)
+        return em_uma_linha if len(em_uma_linha) <= 170 else achado[0]
+
+    return re.sub(r"\[[^\[\]]*\]", juntar, json.dumps(lista, ensure_ascii=False, indent=2)) + "\n"
+
+
+def _conferir_formato(lista, arquivo):
     if not isinstance(lista, dict) or "Outro" not in lista.get("obrigatorias", {}):
-        raise ErroNaLista(f'Em {Path(caminho).name}, falta a parte "obrigatorias" com a lista "Outro".')
+        raise ErroNaLista(f'Em {arquivo}, falta a parte "obrigatorias" com a lista "Outro".')
     for tipo, nomes in lista["obrigatorias"].items():
         if not _sao_textos(nomes):
             raise ErroNaLista(f'A lista "{tipo}" precisa ter os nomes das cláusulas entre colchetes: ["Objeto", "Foro"].')
@@ -55,7 +99,6 @@ def ler_lista(caminho=ARQUIVO):
                 f'Em "como_reconhecer", a cláusula "{nome}" está com o formato errado. '
                 'Use listas sem textos vazios, como "titulo": ["foro"].'
             )
-    return lista
 
 
 def _sao_textos(lista):
@@ -69,7 +112,7 @@ def conferir_clausulas(clausulas, tipo, partes, lista, provas=None):
     encontrada, por exemplo, a cláusula "Multa" com certeza existe.
     """
     provas = provas or {}
-    nomes = lista["obrigatorias"].get(tipo) or lista["obrigatorias"]["Outro"]
+    nomes = lista["obrigatorias"].get(tipo, lista["obrigatorias"]["Outro"])
     situacoes = []
     for nome in nomes:
         if nome == "Partes":
