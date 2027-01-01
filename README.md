@@ -10,7 +10,7 @@ Lê vários contratos de uma vez e mostra partes, valores, vencimentos, multas, 
 2. Dê dois cliques em **Analisar contratos.bat**.
 3. Arraste os contratos (Word `.docx`, PDF ou `.txt`) e clique em **Analisar**.
 4. Escolha um assunto no alto. Cada contrato é uma folhinha, que anda até o grupo dela. As coloridas pedem atenção.
-5. Clique em uma folhinha para abrir o contrato, com cada assunto marcado de uma cor. Clique em um dado para ver o trecho de onde ele saiu.
+5. Clique em uma folhinha para abrir o contrato, com cada assunto marcado de um jeito: cor cheia ou sublinhado. Clique em um dado para ver o trecho de onde ele saiu.
 
 Para só experimentar, a tela inicial tem 60 contratos inventados.
 

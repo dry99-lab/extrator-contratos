@@ -17,10 +17,11 @@
   .alto h1 { font: 600 1.15rem/1.3 var(--letra); letter-spacing: -.01em; }
   .alto .nota { flex: 1; }
 
-  /* --- os marca-textos: escolher um assunto */
+  /* --- os marcadores: escolher um assunto */
   .marcadores { position: sticky; z-index: 3; top: 0; display: flex; gap: .3rem; margin: 1.1rem -1.5rem 0; padding: .6rem 1.5rem; overflow-x: auto; background: var(--fundo); scrollbar-width: none; }
+  .marcadores button, .bloco { --traco: .5em; }  /* na amostra pequena, o sublinhado é mais grosso */
   .marcadores button { display: flex; flex: 1 0 auto; gap: .6rem; align-items: center; justify-content: center; padding: .7rem 1rem; border: 0; border-radius: .9em .35em .8em .25em; background: var(--painel); transition: background .2s, color .2s; }
-  .marcadores button::before { content: ""; width: .55rem; height: 1.25rem; border-radius: 2px 3px 1px 3px; background: var(--cor); transform: skewX(-9deg); }
+  .marcadores button::before { content: ""; width: .6rem; height: 1.25rem; border-radius: 2px 3px 1px 3px; background: var(--marca); transform: skewX(-9deg); }
   .marcadores button:hover { background: var(--painel-claro); }
   .marcadores [aria-pressed=true], .marcadores [aria-pressed=true]:hover { background: var(--cor); color: var(--tinta); font-weight: 600; }
   .marcadores [aria-pressed=true]::before { background: var(--tinta); }
@@ -36,7 +37,7 @@
   #grupos { display: flex; gap: .35rem; align-items: stretch; }
   .grupo { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; border-radius: .6rem; transition: background .15s; }
   .grupo.escolhido { background: var(--painel-claro); }
-  .folhas { display: flex; flex: 1; flex-wrap: wrap-reverse; gap: var(--vao); align-content: flex-start; justify-content: center; min-height: 13rem; padding: .5rem .25rem; border-bottom: 1px solid #54717c; }
+  .folhas { display: flex; flex: 1; flex-wrap: wrap-reverse; gap: var(--vao); align-content: flex-start; justify-content: center; min-height: 13rem; padding: .5rem .25rem; border-bottom: 1px solid var(--borda); }
   .rotulo { display: block; width: 100%; padding: .5rem .2rem .6rem; border: 0; border-radius: .5rem; background: none; line-height: 1.25; }
   .rotulo:hover:enabled { background: var(--painel-claro); }
   .rotulo:disabled { cursor: default; color: var(--texto-suave); }
@@ -57,7 +58,7 @@
   .embaixo { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 3.5rem; margin-top: 2.5rem; }
   .embaixo h2 { font-size: 1.35rem; }
   .cabeca { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: center; justify-content: space-between; }
-  #busca { flex: 1 1 15rem; max-width: 22rem; min-height: 2.7rem; padding: .45rem 1.1rem; border: 1px solid #54717c; border-radius: 99px; background: var(--painel); color: var(--texto); font: inherit; }
+  #busca { flex: 1 1 15rem; max-width: 22rem; min-height: 2.7rem; padding: .45rem 1.1rem; border: 1px solid var(--borda); border-radius: 99px; background: var(--painel); color: var(--texto); font: inherit; }
   #busca::placeholder { color: var(--texto-suave); opacity: 1; }
   .recorte { margin: .8rem 0 .5rem; }
   #lista { display: grid; margin: 0 -.9rem; padding: 0; list-style: none; }
@@ -86,7 +87,7 @@
   .topo { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; padding: 1.1rem 1.5rem .4rem; }
   .topo div:first-child { flex: 1 1 16rem; min-width: 0; }
   .topo h2 { font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
-  .topo button { padding: .5rem 1.1rem; border: 1px solid #54717c; border-radius: 99px; background: none; }
+  .topo button { padding: .5rem 1.1rem; border: 1px solid var(--borda); border-radius: 99px; background: none; }
   .topo button:hover:enabled { background: var(--painel-claro); }
   .topo button:disabled { cursor: default; opacity: .45; }
   .topo .folhear { display: flex; gap: .5rem; align-items: center; font-variant-numeric: tabular-nums; }
@@ -96,19 +97,19 @@
   #dados-do-contrato { display: grid; gap: 1.6rem; align-content: start; padding: .5rem 1.5rem 3rem; overflow: auto; overscroll-behavior: contain; }
   #papel { color-scheme: light; padding: 2.75rem clamp(1.2rem, 5vw, 4.5rem) 5rem; overflow: auto; overscroll-behavior: contain; border-radius: var(--canto) 0 0 0; background: var(--papel); color: var(--tinta); font-size: 1.06rem; line-height: 1.85; }
   #papel { scrollbar-color: #9fb3ba transparent; }
-  #papel :focus-visible { outline-color: var(--azul); }
+  #papel :focus-visible { outline-color: var(--menta-escura); }
   #papel p { max-width: 41rem; margin: 0 auto .9rem; overflow-wrap: break-word; }
   #papel .titulo { margin-top: 1.9rem; font-weight: 700; }
   #papel .titulo:first-child { margin-top: 0; font-size: 1.3rem; line-height: 1.3; }
-  #papel mark { padding: .14em .18em; border-radius: .3em .12em .35em .1em; background: var(--cor); color: inherit; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background .25s; }
+  #papel mark { padding: .14em .18em; border-radius: .3em .12em .35em .1em; background: var(--marca); color: inherit; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   #papel mark.sem-cor { background: none; cursor: auto; }
   #papel mark.piscar { animation: piscar 1.1s; }
   @keyframes piscar { 20%, 60% { box-shadow: 0 0 0 4px var(--tinta); } 40%, 100% { box-shadow: 0 0 0 0 transparent; } }
 
-  .confira { padding: .9rem 1.1rem; border-radius: .8rem; background: var(--amarelo-fundo); color: var(--amarelo-texto); }
+  .confira { padding: .9rem 1.1rem; border-radius: .8rem; background: var(--dourado); color: var(--tinta); }
   .confira ul { margin: .3rem 0 0; padding-left: 1.1rem; }
   .bloco h3 { display: flex; gap: .55rem; align-items: center; margin-bottom: .3rem; font-size: 1.05rem; }
-  .bloco h3::before { content: ""; width: .5rem; height: 1.1rem; border-radius: 2px 3px 1px 3px; background: var(--cor); transform: skewX(-9deg); }
+  .bloco h3::before { content: ""; width: .55rem; height: 1.1rem; border-radius: 2px 3px 1px 3px; background: var(--marca); transform: skewX(-9deg); }
   .dado { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 .9rem; width: calc(100% + 1.2rem); margin: 0 -.6rem; padding: .42rem .6rem; border: 0; border-radius: .5rem; background: none; color: inherit; font: inherit; text-align: left; }
   .dado.largo { grid-template-columns: minmax(0, 1fr); }
   button.dado:hover { background: var(--painel); }
@@ -117,8 +118,9 @@
   .dado .valor { overflow-wrap: anywhere; }
   .dado .valor b { font-weight: 600; }
   .dado small { display: block; font-size: .93rem; color: var(--texto-suave); }
-  .falta { padding: .05rem .55rem; border-radius: .6em .25em .5em .2em; background: var(--vermelho-fundo); color: var(--vermelho-texto); font-weight: 600; }
-  .duvida { padding: .05rem .55rem; border-radius: .6em .25em .5em .2em; background: var(--amarelo-fundo); color: var(--amarelo-texto); font-weight: 600; }
+  .falta { padding: .05rem .55rem; border-radius: .6em .25em .5em .2em; background: var(--rosa); color: var(--tinta); font-weight: 600; }
+  .duvida { padding: .05rem .55rem; border-radius: .6em .25em .5em .2em; background: var(--dourado); color: var(--tinta); font-weight: 600; }
+  .certo { color: var(--menta); font-weight: 500; }
   .trocar { display: none; }
 
   #recado { position: fixed; z-index: 6; right: 1.5rem; bottom: 1.5rem; max-width: 24rem; padding: .9rem 1.2rem; border-radius: .8rem; background: var(--papel); color: var(--tinta); box-shadow: 0 .5rem 1.6rem rgb(4 18 24 / .5); }
@@ -144,7 +146,7 @@
     .grupo.vazio { display: none; }
     .rotulo { flex: 0 0 7.4rem; order: -1; text-align: left; }
     .rotulo strong { font-size: 1.1rem; }
-    .folhas { flex-wrap: wrap; align-content: center; justify-content: start; min-height: 0; padding: .55rem .6rem; border: 0; border-left: 1px solid #54717c; }
+    .folhas { flex-wrap: wrap; align-content: center; justify-content: start; min-height: 0; padding: .55rem .6rem; border: 0; border-left: 1px solid var(--borda); }
     #busca { max-width: none; }
     #lista button { grid-template-columns: auto minmax(0, 1fr); }
     #lista button > span:last-child { grid-column: 2; }
@@ -694,11 +696,11 @@
         o.parte === SEM_DONO ? criar("span", { class: "duvida" }, "não diz quem deve cumprir") : criar("b", {}, o.parte), criar("small", {}, o.texto)], { trecho: o.texto, largo: true }))
         : [criar("p", { class: "nota" }, "Não encontrei obrigações neste contrato.")],
       rescisao: [ficha.rescisao.valor == null ? dado("rescisao", "Cláusula", criar("span", { class: "falta" }, "não encontrada"))
-        : dado("rescisao", "Cláusula", criar("b", {}, "encontrada"), { trecho: ficha.rescisao.trecho }),
+        : dado("rescisao", "Cláusula", criar("span", { class: "certo" }, "encontrada"), { trecho: ficha.rescisao.trecho }),
         campo("aviso_previo", "Aviso prévio", (a) => prazo(a.valor, a.unidade))],
       valores: [campo("valor_mensal", "Por mês", (a) => reais(a.valor)), campo("valor_total", "No total", (a) => reais(a.valor)), campo("dia_pagamento", "Dia de pagar", (a) => String(a.valor))],
       clausulas: clausulas.map(([c, i]) => dado("clausula-" + i, c.nome,
-        criar("span", { class: { [FALTA]: "falta", confira: "duvida" }[c.situacao] || "" }, c.situacao), { trecho: c.trecho })),
+        criar("span", { class: { [FALTA]: "falta", confira: "duvida" }[c.situacao] || "certo" }, c.situacao), { trecho: c.trecho })),
       partes: ficha.partes.length ? ficha.partes.map((p, i) => dado("parte-" + i, maiuscula(p.papel.toLowerCase()), criar("b", {}, p.nome), { trecho: p.trecho, detalhe: p.documento || p.aviso }))
         : [criar("p", { class: "nota" }, "Não encontrei as partes deste contrato.")],
     };

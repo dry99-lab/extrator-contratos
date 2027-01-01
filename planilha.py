@@ -14,9 +14,9 @@ from regras.multas import texto_da_multa
 from regras.valores import reais
 
 LETRA = "Arial"
-AZUL = PatternFill("solid", fgColor="0C2A36")  # cabeçalhos
-VERMELHO = PatternFill("solid", fgColor="FFD9DE")  # vencido, falta, não lido
-AMARELO = PatternFill("solid", fgColor="FFEFC2")  # vence em até 60 dias, confira
+AZUL = PatternFill("solid", fgColor="0D2D35")  # cabeçalhos
+VERMELHO = PatternFill("solid", fgColor="F7D5DD")  # vencido, falta, não lido
+AMARELO = PatternFill("solid", fgColor="F9E6C5")  # vence em até 60 dias, confira
 DATA, DINHEIRO = "dd/mm/yyyy", '"R$" #,##0.00'
 # O Excel não aceita estes caracteres nem textos maiores que 32.767 letras.
 PROIBIDOS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
@@ -197,7 +197,7 @@ def _montar_resumo(aba, analise):
     def titulo(texto, *colunas):
         nonlocal linha
         linha += 1
-        aba.cell(linha, 1, texto).font = Font(name=LETRA, size=12, bold=True, color="0C2A36")
+        aba.cell(linha, 1, texto).font = Font(name=LETRA, size=12, bold=True, color="0D2D35")
         linha += 1
         for numero, nome in enumerate(colunas, start=1):
             celula = aba.cell(linha, numero, nome)
@@ -206,7 +206,7 @@ def _montar_resumo(aba, analise):
             celula.alignment = Alignment(wrap_text=True, vertical="center")
         linha += 1
 
-    aba.cell(1, 1, "Resumo dos contratos").font = Font(name=LETRA, size=16, bold=True, color="0C2A36")
+    aba.cell(1, 1, "Resumo dos contratos").font = Font(name=LETRA, size=16, bold=True, color="0D2D35")
     linha = 2
     hoje = f"{_data(analise['hoje']):%d/%m/%Y}"
     aba.cell(2, 1, f"Situação em {hoje}. O programa ajuda na revisão, mas não substitui a leitura dos contratos.")

@@ -1,5 +1,4 @@
-/* Cores, letras e medidas usadas nas duas telas: a inicial e o painel.
-   São as mesmas do comparador de contratos. */
+/* Cores, letras e medidas usadas nas duas telas: a inicial e o painel. */
 
 /* O programa troca estes endereços pelas próprias fontes, para a página não
    depender de nenhum outro arquivo nem da internet. */
@@ -17,37 +16,31 @@
 :root {
   color-scheme: dark;
 
-  --fundo: #0c2a36;          /* a bancada azul-petróleo */
-  --painel: #143a48;         /* botões e listas em cima da bancada */
-  --painel-claro: #1f5163;
+  /* A paleta: seis cores, cada uma com o seu papel. */
+  --fundo: #0d2d35;          /* azul-petróleo: fundo principal */
+  --painel: #153d47;         /* azul profundo: cartões e painéis */
+  --lilas: #b99af4;          /* destaques e identidade */
+  --menta: #86e1ce;          /* ações e indicadores positivos */
+  --dourado: #e9b96d;        /* alertas e vencimentos */
+  --rosa: #e68fa5;           /* multas e riscos */
+
+  /* Tons tirados da paleta, para textos, bordas e folhas brancas. */
+  --painel-claro: #20535f;
+  --borda: #557983;
+  --menta-clara: #b3eee1;    /* o botão com o mouse em cima */
   --texto: #ecf7f5;
   --texto-suave: #a8c6cb;
-
   --papel: #ffffff;
-  --tinta: #10232b;          /* o texto dentro das folhas */
-  --tinta-clara: #56696f;
-
-  --agua: #8fe8d0;           /* marca-texto, gráficos e botões */
-  --azul: #2c62e6;           /* foco dentro das folhas brancas */
-  --azul-texto: #1b4bc4;
-  --vermelho: #d4364a;       /* vencido ou faltando */
-  --vermelho-texto: #b0203a;
-  --vermelho-fundo: #ffe9ec;
-  --cinza: #b4c7cd;          
-  --cinza-fundo: #ebf1f3;
-  --amarelo-fundo: #ffeeb8;  /* vence logo, ou precisa conferir */
-  --amarelo-texto: #5f4600;
-
-  /* Os marca-textos: cada assunto tem uma cor, na mesa, nos gráficos e no contrato.
-     A ordem foi escolhida para vizinhos não se confundirem no daltonismo. */
-  --resumo: #ffffff;
-  --vencimentos: #ffd84a;
-  --multas: #ff8fab;
-  --obrigacoes: #ffa94d;
-  --rescisao: #7cc4ff;
-  --valores: #7ee08a;
-  --clausulas: #c3a5ff;
-  --partes: #8fe8d0;
+  --tinta: #0d2d35;          /* o texto dentro das folhas e em cima das cores */
+  --tinta-clara: #536a70;
+  --folha-comum: #668a93;    /* um contrato que não pede atenção */
+  --cinza: #b4c7cb;
+  --cinza-fundo: #eaf1f2;
+  /* Em cima do branco, as cores vivas não dão leitura: aqui elas são mais escuras. */
+  --menta-escura: #0e6b5e;
+  --lilas-escuro: #7550c4;
+  --rosa-escuro: #9c2f4b;
+  --rosa-claro: #fbe4e9;
 
   --letra: Geist, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --letra-titulo: Gabarito, var(--letra);  /* só o título grande */
@@ -57,7 +50,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { scrollbar-color: #54717c transparent; }
+html { scrollbar-color: var(--borda) transparent; }
 body {
   margin: 0;
   background: var(--fundo);
@@ -69,52 +62,57 @@ body {
 h1 { margin: 0; font: 800 clamp(2.1rem, 5.4vw, 3.8rem)/1.05 var(--letra-titulo); letter-spacing: -.025em; }
 h2 { font-weight: 600; letter-spacing: -.015em; }
 button { font: inherit; color: inherit; cursor: pointer; }
-a { color: var(--agua); text-underline-offset: .25em; }
+a { color: var(--menta); text-underline-offset: .25em; }
 
-:focus-visible { outline: 3px solid var(--agua); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--menta); outline-offset: 3px; }
 
 /* Botão que parece um link, para as ações menos importantes. */
 .discreto {
   padding: .3rem 0; border: 0; background: none;
-  color: var(--agua); text-decoration: underline; text-underline-offset: .25em;
+  color: var(--menta); text-decoration: underline; text-underline-offset: .25em;
 }
 .discreto:hover, a:hover { text-decoration-thickness: 2px; }
 
-[data-cor=resumo] { --cor: var(--resumo); }
-[data-cor=vencimentos] { --cor: var(--vencimentos); }
-[data-cor=multas] { --cor: var(--multas); }
-[data-cor=obrigacoes] { --cor: var(--obrigacoes); }
-[data-cor=rescisao] { --cor: var(--rescisao); }
-[data-cor=valores] { --cor: var(--valores); }
-[data-cor=clausulas] { --cor: var(--clausulas); }
-[data-cor=partes] { --cor: var(--partes); }
+/* Cada assunto tem uma cor da paleta e um jeito de marcar. São dois jeitos, como no
+   papel: o marca-texto cheio e o sublinhado. Assim quatro cores bastam para tudo, e
+   dois assuntos da mesma cor não se confundem, nem para quem não distingue as cores. */
+[data-cor=resumo], [data-cor=clausulas] { --cor: var(--lilas); }
+[data-cor=vencimentos], [data-cor=obrigacoes] { --cor: var(--dourado); }
+[data-cor=multas], [data-cor=rescisao] { --cor: var(--rosa); }
+[data-cor=valores], [data-cor=partes] { --cor: var(--menta); }
+
+[data-cor] { --marca: linear-gradient(var(--cor) 0 0) 0 / 100% 100% no-repeat; --marca-comeco: 0 100%; }
+[data-cor=obrigacoes], [data-cor=rescisao], [data-cor=clausulas], [data-cor=partes] {
+  --marca: linear-gradient(var(--cor) 0 0) 0 100% / 100% var(--traco, .22em) no-repeat, color-mix(in srgb, var(--cor) 26%, transparent);
+  --marca-comeco: 0 .22em, auto;
+}
 
 /* Botão principal de cada tela. */
 .principal {
   display: inline-block; padding: .8rem 1.6rem; border: 0; border-radius: 99px;
-  background: var(--agua); color: var(--tinta); font-weight: 600; text-decoration: none; transition: background .15s;
+  background: var(--menta); color: var(--tinta); font-weight: 600; text-decoration: none; transition: background .15s;
 }
-.principal:hover:enabled, a.principal:hover { background: #b9f4e4; }
+.principal:hover:enabled, a.principal:hover { background: var(--menta-clara); }
 .principal:disabled { cursor: default; background: var(--cinza-fundo); color: var(--tinta-clara); }
 
 /* Escolhas lado a lado: tipos de contrato, modos de ver. */
 .escolhas { display: flex; flex-wrap: wrap; gap: .4rem; }
 .escolhas button {
-  padding: .4rem .95rem; border: 1px solid #54717c; border-radius: 99px; background: none;
+  padding: .4rem .95rem; border: 1px solid var(--borda); border-radius: 99px; background: none;
   transition: background .15s, color .15s;
 }
 .escolhas button:hover { background: var(--painel-claro); }
-.escolhas [aria-pressed=true], .escolhas [aria-pressed=true]:hover { border-color: var(--texto); background: var(--texto); color: var(--tinta); font-weight: 500; }
+.escolhas [aria-pressed=true], .escolhas [aria-pressed=true]:hover { border-color: var(--lilas); background: var(--lilas); color: var(--tinta); font-weight: 500; }
 
 /* Um contrato na mesa: uma folhinha com o canto dobrado. */
-.folhinha { --papelzinho: #7c9eaa; display: block; width: var(--largura, 1.75rem); aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 3px; background: none; }
+.folhinha { --papelzinho: var(--folha-comum); display: block; width: var(--largura, 1.75rem); aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 3px; background: none; }
 .folhinha::before {
   content: ""; display: block; height: 100%; border-radius: 2px;
   clip-path: polygon(0 0, 68% 0, 100% 24%, 100% 100%, 0 100%);
   background:
-    linear-gradient(rgb(16 35 43 / .42) 0 0) 22% 46% / 52% 7% no-repeat,
-    linear-gradient(rgb(16 35 43 / .42) 0 0) 22% 64% / 52% 7% no-repeat,
-    linear-gradient(rgb(16 35 43 / .42) 0 0) 17% 82% / 34% 7% no-repeat,
+    linear-gradient(rgb(13 45 53 / .42) 0 0) 22% 46% / 52% 7% no-repeat,
+    linear-gradient(rgb(13 45 53 / .42) 0 0) 22% 64% / 52% 7% no-repeat,
+    linear-gradient(rgb(13 45 53 / .42) 0 0) 17% 82% / 34% 7% no-repeat,
     var(--papelzinho);
   transition: background-color .35s, transform .15s;
 }
@@ -125,14 +123,14 @@ dialog.aviso { color-scheme: light; width: min(40rem, calc(100vw - 1.5rem)); max
 dialog::backdrop { background: rgb(4 18 24 / .75); }
 dialog.aviso h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
 dialog.aviso p { margin: .6rem 0 1.3rem; }
-dialog.aviso :focus-visible { outline-color: var(--azul); }
-dialog.aviso .discreto { color: var(--azul-texto); }
+dialog.aviso :focus-visible { outline-color: var(--menta-escura); }
+dialog.aviso .discreto { color: var(--menta-escura); }
 .acoes { display: flex; flex-wrap: wrap; gap: .7rem; }
 .acoes button { padding: .75rem 1.4rem; border: 0; border-radius: 99px; background: var(--cinza-fundo); font-weight: 500; }
-.acoes .principal { background: var(--fundo); color: var(--texto); }
-.acoes .principal:hover:enabled { background: var(--painel-claro); }
-.acoes .perigo { background: var(--vermelho); color: #fff; }
-.erro { margin: 0 0 1.2rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--vermelho-fundo); color: var(--vermelho-texto); font-weight: 500; }
+.acoes .principal { background: var(--menta); font-weight: 600; }
+.acoes .principal:hover:enabled { background: var(--menta-clara); }
+.acoes .perigo { background: var(--rosa-escuro); color: #fff; }
+.erro { margin: 0 0 1.2rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--rosa-claro); color: var(--rosa-escuro); font-weight: 500; }
 
 /* A lista de cláusulas obrigatórias. */
 .editor .escolhas button { border-color: var(--cinza); }
@@ -141,13 +139,13 @@ dialog.aviso .discreto { color: var(--azul-texto); }
 .editor .itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .15rem 1rem; margin: 1.1rem 0; }
 .editor .itens label { display: flex; gap: .7rem; align-items: center; padding: .5rem .6rem; margin-left: -.6rem; border-radius: .5rem; cursor: pointer; overflow-wrap: anywhere; }
 .editor .itens label:hover { background: var(--cinza-fundo); }
-.editor .itens input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #6b46c9; }
+.editor .itens input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--lilas-escuro); }
 .editor details { margin-bottom: 1.5rem; }
-.editor summary { width: fit-content; color: var(--azul-texto); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.editor summary { width: fit-content; color: var(--menta-escura); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 .editor .nova { display: grid; gap: .9rem; margin-top: .9rem; }
 .editor .nova label { display: grid; gap: .3rem; }
 .editor .nova small { color: var(--tinta-clara); font-size: .92rem; }
-.editor .nova input { padding: .6rem .8rem; border: 1px solid #7d929a; border-radius: .6rem; background: #fff; color: inherit; font: inherit; }
+.editor .nova input { padding: .6rem .8rem; border: 1px solid #748b92; border-radius: .6rem; background: #fff; color: inherit; font: inherit; }
 .editor .nova button { justify-self: start; padding: .55rem 1.2rem; border: 0; border-radius: 99px; background: var(--cinza-fundo); font-weight: 500; }
 
 @media (max-width: 48rem) { dialog.aviso { padding: 1.4rem 1.2rem; } }

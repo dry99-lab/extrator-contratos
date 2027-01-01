@@ -9,23 +9,24 @@
 
   body { padding: 3.25rem 1.5rem 4rem; }
   .pagina { max-width: 78rem; }
+  h1 { color: var(--lilas); }
   .intro { margin: .9rem 0 2.4rem; max-width: 58ch; font-size: 1.15rem; color: var(--texto-suave); }
   .frente { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 3.5rem; align-items: stretch; }
 
   /* --- a folha que recebe os contratos */
   .entrada { color-scheme: light; display: grid; align-content: center; min-height: 25rem; padding: 2rem 2.25rem; border-radius: var(--canto); background: var(--papel); color: var(--tinta); transition: box-shadow .2s, transform .2s; }
-  .entrada.arrastando { box-shadow: 0 0 0 6px var(--agua); transform: scale(1.012); }
-  .entrada :focus-visible { outline-color: var(--azul); }
-  .entrada .discreto { color: var(--azul-texto); }
+  .entrada.arrastando { box-shadow: 0 0 0 6px var(--menta); transform: scale(1.012); }
+  .entrada :focus-visible { outline-color: var(--menta-escura); }
+  .entrada .discreto { color: var(--menta-escura); }
   .entrada .erro { margin: 1.3rem 0 0; }
 
   .vazia { display: grid; justify-items: center; gap: 1rem; text-align: center; }
   .vazia p { margin: 0; }
   .convite { font-size: 1.75rem; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }
   .tipos { color: var(--tinta-clara); }
-  .escolher { padding: .8rem 1.6rem; border-radius: 99px; cursor: pointer; background: var(--fundo); color: var(--texto); font-weight: 500; transition: background .15s; }
-  .escolher:hover { background: var(--painel-claro); }
-  .escolher:focus-within { outline: 3px solid var(--azul); outline-offset: 3px; }
+  .escolher { padding: .8rem 1.6rem; border-radius: 99px; cursor: pointer; background: var(--menta); color: var(--tinta); font-weight: 600; transition: background .15s; }
+  .escolher:hover { background: var(--menta-clara); }
+  .escolher:focus-within { outline: 3px solid var(--menta-escura); outline-offset: 3px; }
   .escondido { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
   .cheia { display: grid; gap: 1.2rem; }
@@ -35,7 +36,7 @@
   .cheia li .folhinha { --largura: 1.05rem; }
   .cheia li span:nth-child(2) { overflow-wrap: anywhere; }
   .tirar { padding: 0 .3rem; border: 0; background: none; color: var(--tinta-clara); text-decoration: underline; text-underline-offset: .25em; }
-  .tirar:hover { color: var(--vermelho-texto); }
+  .tirar:hover { color: var(--rosa-escuro); }
   .linha { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; }
   #analisar { padding: 1rem 2.4rem; font-size: 1.2rem; }
 
@@ -43,8 +44,8 @@
   .lendo { display: grid; gap: 1.3rem; }
   .lendo h2 { margin: 0; font-size: 1.75rem; font-variant-numeric: tabular-nums; }
   .lendo div { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 14rem; overflow: hidden; }
-  .lendo .folhinha { --papelzinho: var(--cinza); }
-  .lendo .folhinha.marcada { --papelzinho: #2fb394; }
+  .lendo .folhinha { --papelzinho: var(--cinza-fundo); }
+  .lendo .folhinha.marcada { --papelzinho: var(--menta); }
 
   /* --- o exemplo marcado: mostra o que o programa procura */
   .modelo { display: grid; align-content: center; gap: 1.15rem; margin: 0; }
@@ -55,11 +56,13 @@
   .modelo mark {
     padding: .16em .4em; color: var(--tinta); font-size: 1.06rem; line-height: 1.75;
     box-decoration-break: clone; -webkit-box-decoration-break: clone; border-radius: .35em .15em .4em .1em;
-    background: linear-gradient(var(--cor) 0 0) no-repeat 0 / 100%;
+    background: var(--marca);
   }
+  /* O sublinhado é quase transparente: em cima do fundo escuro, a letra fica clara. */
+  .modelo [data-cor=obrigacoes] mark, .modelo [data-cor=rescisao] mark, .modelo [data-cor=clausulas] mark { color: var(--texto); }
   /* Um marca-texto passa por cada linha, uma vez só, quando a tela abre. */
   .modelo mark { animation: riscar .5s cubic-bezier(.5, .1, .3, 1) backwards; animation-delay: calc(.25s + var(--vez) * .22s); }
-  @keyframes riscar { from { background-size: 0 100%; color: var(--texto); } }
+  @keyframes riscar { from { background-size: var(--marca-comeco); color: var(--texto); } }
 
   .outros { display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; margin: 1.5rem 0 0; color: var(--texto-suave); }
   .outros span { padding: .3rem 0; }
@@ -72,7 +75,7 @@
   .anteriores li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: .25rem 1.75rem; padding: .7rem 1.5rem; }
   .anteriores li a { color: var(--texto); font-size: 1.08rem; font-weight: 500; overflow-wrap: anywhere; }
   .anteriores time { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
-  .apagar { padding: .2rem 0; border: 0; background: none; color: #ffb3bc; text-decoration: underline; text-underline-offset: .25em; }
+  .apagar { padding: .2rem 0; border: 0; background: none; color: var(--rosa); text-decoration: underline; text-underline-offset: .25em; }
   #confirmacao { width: min(30rem, calc(100vw - 1.5rem)); }
   #confirmacao p { overflow-wrap: anywhere; }
 
@@ -129,7 +132,7 @@
         <li data-cor="valores" style="--vez:4"><b>Valores</b><span><mark>aluguel mensal de R$ 2.000,00</mark></span></li>
         <li data-cor="clausulas" style="--vez:5"><b>Cláusulas</b><span><mark>falta: proteção de dados</mark></span></li>
       </ul>
-      <figcaption>Cada assunto tem um marca-texto. Você escolhe <button type="button" class="discreto" id="editar">quais cláusulas não podem faltar</button>.</figcaption>
+      <figcaption>Cada assunto tem uma cor e um jeito de marcar. Você escolhe <button type="button" class="discreto" id="editar">quais cláusulas não podem faltar</button>.</figcaption>
     </figure>
   </div>
 
