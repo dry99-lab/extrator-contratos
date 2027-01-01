@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisar contratos</title>
+<style>
+{{cores}}
+
+  body { padding: 3.5rem 1.5rem 4rem; }
+  .pagina { max-width: 72rem; }
+  .intro { margin: .9rem 0 3.4rem; max-width: 62ch; font-size: 1.15rem; color: var(--texto-suave); }
+
+  /* Uma pilha de contratos: a folha de cima recebe os arquivos. */
+  .pilha { position: relative; isolation: isolate; margin: 0 1rem; }
+  .pilha::before, .pilha::after {
+    content: ""; position: absolute; z-index: -1; inset: 0;
+    border-radius: var(--canto); background: var(--cinza);
+    transition: transform .3s;
+  }
+  .pilha::before { transform: rotate(-1.4deg) translateY(-.5rem); background: #7f9ba4; }
+  .pilha::after { transform: rotate(.9deg) translateY(-.2rem); }
+  .pilha.arrastando::before { transform: rotate(-2.6deg) translateY(-1rem); }
+  .pilha.arrastando::after { transform: rotate(1.8deg) translateY(-.5rem); }
+  .folha {
+    display: grid; align-content: center; min-height: 21rem; padding: 2.25rem 2.5rem;
+    border-radius: var(--canto); background: var(--papel); color: var(--tinta);
+  }
+  .pilha.arrastando .folha { box-shadow: 0 0 0 5px var(--agua); }
+  .folha :focus-visible { outline-color: var(--azul); }
+  .folha .discreto { color: var(--azul-texto); }
+
+  .vazia { display: grid; justify-items: center; gap: 1rem; text-align: center; }
+  .vazia p { margin: 0; }
+  .convite { font-size: 1.75rem; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }
+  .tipos { color: var(--tinta-clara); }
+  .escolher {
+    padding: .75rem 1.5rem; border-radius: 99px; cursor: pointer;
+    background: var(--fundo); color: var(--texto); font-weight: 500; transition: background .15s;
+  }
+  .escolher:hover { background: var(--painel-claro); }
+  .escolher:focus-within { outline: 3px solid var(--azul); outline-offset: 3px; }
+  .escondido { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  .cheia { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; }
+  .cheia h2 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+  .cheia ul { grid-column: 1 / -1; max-height: 17rem; margin: 0; padding: 0; overflow: auto; list-style: none; columns: 20rem; column-gap: 2.5rem; }
+  .cheia li { display: flex; gap: 1rem; justify-content: space-between; padding: .3rem 0; break-inside: avoid; }
+  .cheia li span { overflow-wrap: anywhere; }
+  .tirar { flex: none; padding: 0 .3rem; border: 0; background: none; color: var(--tinta-clara); text-decoration: underline; text-underline-offset: .25em; }
+  .tirar:hover { color: var(--vermelho-texto); }
+  .mais { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: center; }
+  #analisar {
+    padding: 1rem 2.4rem; border: 0; border-radius: 99px; background: var(--agua); color: var(--tinta);
+    font-size: 1.2rem; font-weight: 600; transition: background .15s;
+  }
+  #analisar:hover:enabled { background: #b9f4e4; }
+  #analisar:disabled { cursor: default; background: var(--cinza-fundo); color: var(--tinta-clara); }
+  .erro {
+    margin: 1.4rem 0 0; padding: .8rem 1rem; border-radius: .7rem;
+    background: var(--vermelho-fundo); color: var(--vermelho-texto); font-weight: 500;
+  }
+
+  .exemplo { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin: 2.2rem 1rem 0; color: var(--texto-suave); }
+  .exemplo span { padding: .3rem 0; }
+
+  .anteriores { margin-top: 4rem; }
+  .anteriores h2 { margin: 0; font-size: 1.5rem; }
+  .anteriores p { margin: .9rem 0 0; max-width: 65ch; color: var(--texto-suave); }
+  .anteriores ul { margin: 1.1rem 0 0; padding: .5rem 0; list-style: none; border-radius: var(--canto); background: var(--painel); }
+  .anteriores li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline;
+    gap: .25rem 1.75rem; padding: .7rem 1.5rem;
+  }
+  .anteriores li a { color: var(--texto); font-size: 1.08rem; font-weight: 500; overflow-wrap: anywhere; }
+  .anteriores time { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+  .apagar { padding: .2rem 0; border: 0; background: none; color: #ffb3bc; text-decoration: underline; text-underline-offset: .25em; }
+
+  dialog { max-width: 30rem; padding: 2rem; border: 0; border-radius: var(--canto); background: var(--papel); color: var(--tinta); }
+  dialog::backdrop { background: rgb(4 18 24 / .75); }
+  dialog h2 { margin: 0; font-size: 1.45rem; }
+  dialog p { margin: .8rem 0 1.6rem; overflow-wrap: anywhere; }
+  dialog div { display: flex; flex-wrap: wrap; gap: .7rem; }
+  dialog button { padding: .7rem 1.3rem; border: 0; border-radius: 99px; background: var(--cinza-fundo); font-weight: 500; }
+  dialog .confirmar { background: var(--vermelho); color: #fff; }
+  dialog :focus-visible { outline-color: var(--azul); }
+
+  @media (max-width: 48rem) {
+    body { padding: 2rem .9rem 3rem; }
+    .intro { margin-bottom: 2.2rem; font-size: 1.05rem; }
+    .pilha { margin: 0 .3rem; }
+    .folha { min-height: 15rem; padding: 1.5rem; }
+    .cheia { grid-template-columns: minmax(0, 1fr); }
+    .cheia ul { order: -1; }
+    .cheia h2 { order: -2; }
+    .exemplo { margin-inline: .3rem; }
+    .anteriores li { grid-template-columns: minmax(0, 1fr) auto; }
+    .anteriores li a { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main class="pagina">
+  <h1>O que há nos seus contratos?</h1>
+  <p class="intro">Coloque vários de uma vez e veja partes, valores, vencimentos, multas, obrigações e cláusulas que faltam. Os arquivos não saem do seu computador.</p>
+
+  <section class="pilha" aria-label="Contratos para analisar">
+    <div class="folha">
+      <div class="vazia">
+        <p class="convite">Arraste os contratos para cá</p>
+        <label class="escolher">Escolher contratos
+          <input type="file" class="escondido" multiple accept=".docx,.pdf,.txt">
+        </label>
+        <p class="tipos">Word, PDF ou texto</p>
+      </div>
+      <div class="cheia" hidden>
+        <div>
+          <h2 id="quantos" role="status"></h2>
+          <div class="mais">
+            <button type="button" id="adicionar" class="discreto">Adicionar mais</button>
+            <button type="button" id="limpar" class="discreto">Tirar todos</button>
+          </div>
+        </div>
+        <button type="button" id="analisar">Analisar</button>
+        <ul id="lista"></ul>
+      </div>
+      <p class="erro" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <p class="exemplo">
+    <span>Quer só experimentar?</span>
+    <button type="button" class="discreto" data-exemplo="carteira">Ver uma carteira com 60 contratos inventados</button>
+    <button type="button" class="discreto" data-exemplo="teste">Ver os 12 contratos de teste</button>
+  </p>
+
+  <section class="anteriores">
+    <h2>Análises anteriores</h2>
+    {{anteriores}}
+    <p>Elas ficam guardadas só neste computador e contêm dados dos contratos. Apague as que não precisar mais.</p>
+  </section>
+</main>
+
+<dialog id="confirmacao" aria-labelledby="pergunta">
+  <h2 id="pergunta">Apagar esta análise?</h2>
+  <p>A análise <strong id="qual"></strong> será apagada de vez. Os contratos originais continuam onde estão.</p>
+  <div>
+    <button type="button" class="confirmar">Apagar análise</button>
+    <button type="button" class="cancelar" autofocus>Cancelar</button>
+  </div>
+</dialog>
+
+<script>
+  const LIMITE = 100 * 1024 * 1024;
+  const pilha = document.querySelector(".pilha");
+  const campo = document.querySelector("input[type=file]");
+  const analisar = document.querySelector("#analisar");
+  const aviso = document.querySelector(".erro");
+  const exemplos = document.querySelectorAll("[data-exemplo]");
+  let arquivos = [];
+  let trabalhando = false;
+
+  // --- mostrar na tela o que já foi escolhido
+
+  function atualizar() {
+    document.querySelector(".vazia").hidden = arquivos.length > 0;
+    document.querySelector(".cheia").hidden = arquivos.length === 0;
+    document.querySelector("#quantos").textContent =
+      arquivos.length === 1 ? "1 contrato escolhido" : arquivos.length + " contratos escolhidos";
+    analisar.textContent = trabalhando ? "Analisando" : "Analisar";
+    for (const botao of [analisar, ...exemplos]) botao.disabled = trabalhando;
+
+    const lista = document.querySelector("#lista");
+    lista.replaceChildren(...arquivos.map((arquivo) => {
+      const item = document.createElement("li");
+      const nome = document.createElement("span");
+      const tirar = document.createElement("button");
+      nome.textContent = arquivo.name;
+      tirar.type = "button";
+      tirar.className = "tirar";
+      tirar.textContent = "Tirar";
+      tirar.setAttribute("aria-label", "Tirar " + arquivo.name);
+      tirar.addEventListener("click", () => {
+        arquivos = arquivos.filter((outro) => outro !== arquivo);
+        atualizar();
+      });
+      item.append(nome, tirar);
+      return item;
+    }));
+  }
+
+  function mostrarErro(mensagem) {
+    aviso.textContent = mensagem;
+    aviso.hidden = !mensagem;
+  }
+
+  // --- escolher os arquivos
+
+  function escolher(novos) {
+    if (trabalhando) return;
+    mostrarErro("");
+    // O mesmo arquivo escolhido duas vezes entra uma vez só.
+    const jaTem = (novo) => arquivos.some((a) =>
+      a.name === novo.name && a.size === novo.size && a.lastModified === novo.lastModified);
+    arquivos = [...arquivos, ...[...novos].filter((novo) => !jaTem(novo))];
+    atualizar();
+  }
+
+  campo.addEventListener("change", () => {
+    escolher(campo.files);
+    campo.value = "";  // permite escolher o mesmo arquivo de novo
+  });
+  document.querySelector("#adicionar").addEventListener("click", () => campo.click());
+  document.querySelector("#limpar").addEventListener("click", () => { arquivos = []; mostrarErro(""); atualizar(); });
+
+  // Soltar em qualquer lugar da página funciona, e o navegador não abre o contrato.
+  document.addEventListener("dragover", (evento) => { evento.preventDefault(); pilha.classList.add("arrastando"); });
+  document.addEventListener("dragleave", (evento) => { if (!evento.relatedTarget) pilha.classList.remove("arrastando"); });
+  document.addEventListener("drop", (evento) => {
+    evento.preventDefault();
+    pilha.classList.remove("arrastando");
+    escolher(evento.dataTransfer.files);
+  });
+
+  // --- conversar com o programa
+
+  async function pedir(caminho, dados) {
+    let resposta;
+    try {
+      resposta = await fetch(caminho, {
+        method: "POST",
+        headers: { "X-Extrator": "1" },
+        body: JSON.stringify(dados),
+      });
+    } catch {
+      throw { erro: "O extrator foi fechado. Abra de novo o arquivo Analisar contratos.bat." };
+    }
+    const conteudo = await resposta.json();
+    if (!resposta.ok) throw conteudo;
+    return conteudo;
+  }
+
+  function preparar(arquivo) {
+    return new Promise((pronto, falhou) => {
+      const leitor = new FileReader();
+      leitor.onload = () => pronto({ nome: arquivo.name, dados: leitor.result.split(",")[1] || "" });
+      leitor.onerror = () => falhou({ erro: "Não consegui abrir " + arquivo.name + ". Escolha o arquivo de novo." });
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  async function trabalhar(tarefa) {
+    trabalhando = true;
+    mostrarErro("");
+    atualizar();
+    try {
+      location.href = (await tarefa()).pagina;
+    } catch (problema) {
+      trabalhando = false;
+      atualizar();
+      mostrarErro(problema.erro || "Algo deu errado. Tente de novo.");
+    }
+  }
+
+  analisar.addEventListener("click", () => trabalhar(async () => {
+    if (arquivos.reduce((soma, arquivo) => soma + arquivo.size, 0) > LIMITE) {
+      throw { erro: "Os arquivos são grandes demais. O limite é 100 MB para todos juntos." };
+    }
+    return pedir("/analisar", { arquivos: await Promise.all(arquivos.map(preparar)) });
+  }));
+  for (const botao of exemplos) {
+    botao.addEventListener("click", () => trabalhar(() => pedir("/exemplos", { quais: botao.dataset.exemplo })));
+  }
+
+  // --- apagar uma análise antiga
+
+  const confirmacao = document.querySelector("#confirmacao");
+  let paraApagar = null;
+  for (const botao of document.querySelectorAll(".apagar")) {
+    botao.addEventListener("click", () => {
+      paraApagar = botao;
+      document.querySelector("#qual").textContent = botao.dataset.titulo;
+      confirmacao.showModal();
+    });
+  }
+  confirmacao.querySelector(".cancelar").addEventListener("click", () => confirmacao.close());
+  confirmacao.querySelector(".confirmar").addEventListener("click", async () => {
+    confirmacao.close();
+    try {
+      await pedir("/apagar", { nome: paraApagar.dataset.nome });
+      location.reload();
+    } catch (problema) {
+      mostrarErro(problema.erro);
+    }
+  });
+
+  // Ao voltar do painel, o navegador pode mostrar a tela como ela estava.
+  addEventListener("pageshow", (evento) => { if (evento.persisted) location.reload(); });
+  atualizar();
+</script>
+</body>
+</html>

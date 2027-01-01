@@ -1,0 +1,73 @@
+/* Cores, letras e medidas usadas nas duas telas: a inicial e o painel.
+   São as mesmas do comparador de contratos. */
+
+/* O programa troca estes endereços pelas próprias fontes, para a página não
+   depender de nenhum outro arquivo nem da internet. */
+@font-face {
+  font-family: Geist;
+  font-weight: 100 900;
+  src: url("fontes/geist.woff2") format("woff2");
+}
+@font-face {
+  font-family: Gabarito;
+  font-weight: 400 900;
+  src: url("fontes/gabarito.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+
+  --fundo: #0c2a36;          /* a bancada azul-petróleo */
+  --painel: #143a48;         /* botões e listas em cima da bancada */
+  --painel-claro: #1f5163;
+  --texto: #ecf7f5;
+  --texto-suave: #a8c6cb;
+
+  --papel: #ffffff;
+  --tinta: #10232b;          /* o texto dentro das folhas */
+  --tinta-clara: #56696f;
+
+  --agua: #8fe8d0;           /* marca-texto, gráficos e botões */
+  --azul: #2c62e6;           /* foco dentro das folhas brancas */
+  --azul-texto: #1b4bc4;
+  --vermelho: #d4364a;       /* vencido ou faltando */
+  --vermelho-texto: #b0203a;
+  --vermelho-fundo: #ffe9ec;
+  --cinza: #b4c7cd;          
+  --cinza-fundo: #ebf1f3;
+  --amarelo-fundo: #ffeeb8;  /* vence logo, ou precisa conferir */
+  --amarelo-texto: #5f4600;
+
+  --letra: Geist, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --letra-titulo: Gabarito, var(--letra);  /* só o título grande */
+  --canto: 1.1rem;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 1rem/1.5 var(--letra);
+}
+
+.pagina { max-width: 84rem; margin: 0 auto; }
+h1 { margin: 0; font: 800 clamp(2.1rem, 5.4vw, 3.8rem)/1.05 var(--letra-titulo); letter-spacing: -.025em; }
+h2 { font-weight: 600; letter-spacing: -.015em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--agua); text-underline-offset: .25em; }
+
+:focus-visible { outline: 3px solid var(--agua); outline-offset: 3px; }
+
+/* Botão que parece um link, para as ações menos importantes. */
+.discreto {
+  padding: .3rem 0; border: 0; background: none;
+  color: var(--agua); text-decoration: underline; text-underline-offset: .25em;
+}
+.discreto:hover, a:hover { text-decoration-thickness: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

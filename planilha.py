@@ -7,6 +7,7 @@ from datetime import date
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.properties import PageSetupProperties
 
 from extrator import CAMPOS
 from regras.multas import texto_da_multa
@@ -49,6 +50,11 @@ def montar_planilha(fichas, analise):
             for campo, nome in CAMPOS.items()
         ],
     )  # fmt: skip
+    for aba in pasta.worksheets:  # ao imprimir, a largura cabe em uma folha deitada
+        aba.page_setup.orientation = "landscape"
+        aba.page_setup.paperSize = aba.PAPERSIZE_A4
+        aba.page_setup.fitToHeight = 0
+        aba.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
     arquivo = io.BytesIO()
     pasta.save(arquivo)
     return arquivo.getvalue()
@@ -218,6 +224,7 @@ def _montar_resumo(aba, analise):
     titulo("Vencimentos por mês", "Mês", "Contratos")
     for mes in vencimentos["meses"]:
         escrever(_data(mes["mes"] + "-01"), mes["contratos"], formatos=("mm/yyyy",))
+        aba.cell(linha - 1, 1).alignment = Alignment(horizontal="left")
     escrever("Depois desses meses", vencimentos["depois"])
     escrever("Já venceram", vencimentos["vencidos"])
     escrever("Sem data de término", vencimentos["sem_data"])
