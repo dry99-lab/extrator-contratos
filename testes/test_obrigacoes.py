@@ -20,6 +20,7 @@ class Obrigacoes(unittest.TestCase):
             "A CONTRATADA prestará os serviços na sede da CONTRATANTE.",
             "A CONTRATADA não poderá ceder este contrato.",
             "É vedado à CONTRATADA ceder este contrato.",
+            "A CONTRATADA só poderá publicar as fotos com autorização.",
             "O relatório deverá ser entregue pela CONTRATADA.",
         ):
             with self.subTest(frase):
@@ -36,8 +37,13 @@ class Obrigacoes(unittest.TestCase):
         self.assertEqual(obrigacoes(frase), [("Ambas as partes", frase)])
 
     def test_sem_responsavel_claro(self):
-        frase = "A devolução deverá ser comunicada por escrito."
-        self.assertEqual(obrigacoes(frase), [(NAO_ESTA_CLARO, frase)])
+        for frase in (
+            "A devolução deverá ser comunicada por escrito.",
+            "Não é permitido fazer obras sem autorização do locador.",
+            "As fotos serão entregues em até 60 (sessenta) dias após o evento.",
+        ):
+            with self.subTest(frase):
+                self.assertEqual(obrigacoes(frase), [(NAO_ESTA_CLARO, frase)])
 
     def test_direito_multa_e_possibilidade_nao_sao_obrigacao(self):
         for frase in (

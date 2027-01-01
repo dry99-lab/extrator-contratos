@@ -39,6 +39,13 @@ class ClausulasQueFaltam(unittest.TestCase):
     def test_titulo_sem_texto_pede_para_conferir(self):
         self.assertEqual(situacoes("DO FORO\nDA MULTA\nMulta de 2%.")["Foro"], CONFIRA)
 
+    def test_dado_ja_encontrado_prova_que_a_clausula_existe(self):
+        clausulas = contrato("CONTRATO\nQuem atrasar paga 2% a mais.")
+        provas = {"Multa": "Quem atrasar paga 2% a mais."}
+        situacao = {c.nome: c for c in conferir_clausulas(clausulas, "Aluguel", [], LISTA, provas)}
+        self.assertEqual(situacao["Multa"].situacao, ENCONTRADA)
+        self.assertEqual(situacao["Multa"].trecho, provas["Multa"])
+
     def test_cada_tipo_tem_a_sua_lista(self):
         self.assertEqual(list(situacoes("Nada.", tipo="Outro")), ["Foro"])
 

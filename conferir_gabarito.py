@@ -15,6 +15,7 @@ from pathlib import Path
 
 from extrator import analisar_varios
 from regras.multas import texto_da_multa
+from regras.obrigacoes import NAO_ESTA_CLARO
 from regras.valores import reais
 
 PASTA = Path(__file__).resolve().parent / "exemplos"
@@ -77,7 +78,9 @@ def _conferir_ficha(ficha, certas):
                 yield campo, certo, VAZIO, EM_BRANCO
                 continue
             achada = sobraram["obrigacao"].pop(numero)
-            yield campo, certo, f"{achada['parte']} | {achada['texto']}", ACERTOU if achada["parte"] == quem else ERROU
+            # Achar a frase sem saber de quem ela é não é um erro: falta só o nome.
+            sem_dono = EM_BRANCO if achada["parte"] == NAO_ESTA_CLARO else ERROU
+            yield campo, certo, f"{achada['parte']} | {achada['texto']}", ACERTOU if achada["parte"] == quem else sem_dono
         elif campo == "clausula":
             nome, situacao = certo.split(" | ")
             achada = clausulas.get(nome, VAZIO)

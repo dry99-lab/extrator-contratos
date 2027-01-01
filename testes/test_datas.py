@@ -49,6 +49,13 @@ class Vencimento(unittest.TestCase):
         inicio, vencimento = prazo("Este contrato vigora de 01/03/2026 a 28/02/2027.")
         self.assertEqual((inicio.valor, vencimento.valor), (date(2026, 3, 1), date(2027, 2, 28)))
 
+    def test_comeca_e_termina_fora_de_uma_clausula_de_prazo(self):
+        clausulas = contrato(
+            "CONTRATO\nCláusula 2 - O aluguel começa no dia 1º de novembro de 2026 e termina no dia 31 de outubro de 2028."
+        )
+        inicio, vencimento = achar_prazo(clausulas)
+        self.assertEqual((inicio.valor, vencimento.valor), (date(2026, 11, 1), date(2028, 10, 31)))
+
     def test_prazo_sem_inicio_nao_e_adivinhado(self):
         _, vencimento = prazo("O prazo é de 12 (doze) meses.")
         self.assertIsNone(vencimento.valor)

@@ -16,9 +16,12 @@ EM_PARCELAS = re.compile(
     rf"(?:(?P<numero>\b\d{{1,2}})\s*(?:\((?P<extenso>[^)]*)\))?|(?P<palavras>{EXTENSO}))"
     r"\s*(?:mes(?:es)?\s+d[eo]\s+)?(?P<unidade>alugue(?:l|is)|mensalidades?|parcelas?)\b"
 )
-ATRASO = re.compile(r"\batras|\bmora\b|\bmoratori|inadimpl|impontual|nao pagamento|falta de pagamento")
+ATRASO = re.compile(
+    r"\batras|\bmora\b|\bmoratori|inadimpl|impontual|nao pagamento|falta de pagamento"
+    r"|nao pagando|nao (?:for|seja|sendo) (?:pag|quitad)"
+)
 RESCISAO = re.compile(
-    r"rescis|rescind|distrat|denuncia|desist|antecipad|devolver|devolucao|antes do (?:fim|termino|prazo)|encerr"
+    r"rescis|rescind|distrat|denuncia|desist|antecipad|devolver|devolucao|antes do (?:fim|termino|prazo)|encerr|cancel"
 )
 
 
@@ -29,6 +32,8 @@ def texto_da_multa(numero, unidade):
     numero = f"{numero:g}".replace(".", ",")
     if unidade == "%":
         return numero + "%"
+    if numero == "1":
+        unidade = {"aluguéis": "aluguel"}.get(unidade, unidade.removesuffix("s"))
     return f"{numero} {unidade}"
 
 

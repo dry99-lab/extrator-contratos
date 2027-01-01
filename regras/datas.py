@@ -30,6 +30,8 @@ FALA_DO_PRAZO = re.compile(
     r"vigorar|vigora\b|vigencia|vigera|prazo (?:da|de|do|desta|deste) (?:locacao|contrato|vigencia|servico)"
     r"|tera (?:o prazo|a? ?duracao|vigencia)|(?:vale|valido) por|contrato (?:comeca|termina|vale)"
 )
+# "começa no dia ... e termina no dia ...": a frase toda fala da duração.
+COMECA_E_TERMINA = re.compile(rf"\b(?:comeca|inicio|inicia)\b.*{DATA}.*\b(?:termin|encerra|ate\b|fim\b).*{DATA}")
 LIGACAO = r"[^,;.]{0,25}?\b"
 INICIO = re.compile(
     rf"(?:inici(?:o|ando|a|ara)(?:-se)?|comeca(?:ndo)?|a partir d[eoa]|a contar d[eoa]|contad[oa]s? d[eoa]|de)"
@@ -155,7 +157,7 @@ def _frases_do_prazo(clausulas):
         frase
         for clausula in clausulas
         for frase in clausula.frases()
-        if FALA_DO_PRAZO.search(simplificar(frase))
+        if FALA_DO_PRAZO.search(simplificar(frase)) or COMECA_E_TERMINA.search(simplificar(frase))
     ]
 
 

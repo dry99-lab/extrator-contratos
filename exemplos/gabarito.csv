@@ -201,7 +201,7 @@
 10-aluguel-casa.txt;vencimento;31/10/2028;
 10-aluguel-casa.txt;dia_pagamento;8;
 10-aluguel-casa.txt;multa_atraso;10%;
-10-aluguel-casa.txt;multa_rescisao;1 aluguéis;um aluguel de multa
+10-aluguel-casa.txt;multa_rescisao;1 aluguel;um aluguel de multa
 10-aluguel-casa.txt;aviso_previo;30 dias;
 10-aluguel-casa.txt;obrigacao;LOCATÁRIAS | devem pagar as contas;
 10-aluguel-casa.txt;obrigacao;LOCADOR | deve fazer os consertos;
@@ -247,6 +247,7 @@
 12-venda-terreno.pdf;multa_atraso;(vazio);
 12-venda-terreno.pdf;multa_rescisao;R$ 18.500,00;
 12-venda-terreno.pdf;aviso_previo;(vazio);
+12-venda-terreno.pdf;obrigacao;(não está claro) | escritura definitiva será assinada;incluída depois: havia faltado no gabarito
 12-venda-terreno.pdf;obrigacao;PROMITENTE COMPRADORA | pagar o imposto de transmissão;
 12-venda-terreno.pdf;obrigacao;PROMITENTE VENDEDOR | responsabiliza-se pelos tributos;
 12-venda-terreno.pdf;clausula;Partes | encontrada;

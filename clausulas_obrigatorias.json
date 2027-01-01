@@ -18,9 +18,9 @@
   },
   "como_reconhecer": {
     "Objeto": {
-      "titulo": ["objeto"],
+      "titulo": ["objeto", "serviço", "serviços"],
       "texto": ["tem por objeto", "tem como objeto", "objeto deste contrato", "objeto do contrato", "constitui objeto"],
-      "pista": ["prestará serviços", "prestará os serviços", "dá em locação", "vende ao", "vende à"]
+      "pista": ["prestará serviços", "prestará os serviços", "dá em locação", "aluga ao", "aluga à", "aluga às", "aluga aos", "vende ao", "vende à"]
     },
     "Valor": {
       "titulo": ["valor", "preço", "aluguel", "pagamento", "honorários", "remuneração"],
@@ -33,7 +33,7 @@
       "pista": ["prazo de"]
     },
     "Entrega": {
-      "titulo": ["entrega"],
+      "titulo": ["entrega", "posse"],
       "texto": ["prazo de entrega", "entregará"],
       "pista": ["entrega", "entregar"]
     },
@@ -43,7 +43,7 @@
       "pista": ["multa"]
     },
     "Rescisão": {
-      "titulo": ["rescisão", "distrato", "desistência", "extinção", "encerramento"],
+      "titulo": ["rescisão", "distrato", "desistência", "extinção", "encerramento", "cancelamento"],
       "texto": ["rescindir", "rescindido", "rescisão deste contrato", "rescisão do contrato"],
       "pista": ["rescisão", "encerrar"]
     },
@@ -54,7 +54,7 @@
     },
     "Foro": {
       "titulo": ["foro"],
-      "texto": ["eleito o foro", "elegem o foro", "foro da comarca", "foro de"],
+      "texto": ["eleito o foro", "elegem o foro", "foro da", "foro de", "foro do", "foro é"],
       "pista": ["comarca"]
     }
   }

@@ -5,8 +5,11 @@ import re
 from regras.datas import DURACAO
 from regras.texto import Achado, com_duvida, conferir_extenso, ler_extenso, simplificar
 
-RESCISAO = re.compile(r"rescis|rescind|distrat|denunciar|encerrar (?:este|o) contrato|desistir|desistencia")
-TITULOS = ("rescis", "distrat", "desist", "extinc", "encerramento", "denuncia")
+RESCISAO = re.compile(
+    r"rescis|rescind|distrat|denunciar|encerrar (?:este|o) contrato|desistir|desistencia"
+    r"|\bcancelar|cancelamento|antes do (?:fim|termino|prazo)\b"
+)
+TITULOS = ("rescis", "distrat", "desist", "extinc", "encerramento", "denuncia", "cancelamento")
 AVISO = re.compile(r"\bavis|anteced|notific|comunic")
 UNIDADES = {"d": "dias", "m": "meses", "a": "anos"}
 

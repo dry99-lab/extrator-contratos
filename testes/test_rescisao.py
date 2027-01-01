@@ -45,6 +45,17 @@ class Rescisao(unittest.TestCase):
         self.assertIsNone(aviso.valor)
         self.assertIn("extenso", aviso.aviso)
 
+    def test_outras_palavras_para_rescisao(self):
+        for texto in (
+            "Cláusula 8 - Quem quiser sair antes do prazo avisa com 30 dias de antecedência.",
+            "DO CANCELAMENTO\nO cancelamento exige aviso com 30 dias de antecedência.",
+            "Quem desistir do negócio deve avisar com 30 dias de antecedência.",
+        ):
+            with self.subTest(texto):
+                clausula, aviso = rescisao(texto)
+                self.assertTrue(clausula.valor)
+                self.assertEqual(aviso.valor, 30)
+
     def test_sem_rescisao(self):
         clausula, _ = rescisao("DO FORO\nRecife.")
         self.assertEqual(clausula.trecho, "")

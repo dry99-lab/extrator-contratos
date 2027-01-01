@@ -49,12 +49,23 @@ def ler_lista(caminho=ARQUIVO):
     return lista
 
 
-def conferir_clausulas(clausulas, tipo, partes, lista):
+def conferir_clausulas(clausulas, tipo, partes, lista, provas=None):
+    """Diz a situação de cada cláusula da lista.
+
+    provas: trechos que as outras regras já encontraram. Se a multa foi
+    encontrada, por exemplo, a cláusula "Multa" com certeza existe.
+    """
+    provas = provas or {}
     nomes = lista["obrigatorias"].get(tipo) or lista["obrigatorias"]["Outro"]
-    return [
-        _conferir_partes(partes) if nome == "Partes" else _conferir(nome, lista["como_reconhecer"][nome], clausulas)
-        for nome in nomes
-    ]
+    situacoes = []
+    for nome in nomes:
+        if nome == "Partes":
+            situacoes.append(_conferir_partes(partes))
+        elif provas.get(nome):
+            situacoes.append(ClausulaObrigatoria(nome, ENCONTRADA, provas[nome]))
+        else:
+            situacoes.append(_conferir(nome, lista["como_reconhecer"][nome], clausulas))
+    return situacoes
 
 
 def _conferir_partes(partes):

@@ -14,7 +14,7 @@ QUEM = rf"(?P<quem>(?:ambas\s+)?as\s+partes|{PAPEL})\b"
 NO_MEIO = r"(?:,[^.;:]{1,80},)?\s+(?:tambem\s+|ainda\s+)?"
 DEVER = (
     r"(?:dever(?:a|ao)|devem?|(?:se\s+)?obrigam?(?:-se)?|(?:se\s+)?compromete(?:m)?(?:-se)?"
-    r"|nao\s+pode(?:m|ra|rao)?|ficam?\s+(?:obrigad|proibid|responsav)\w*|(?:e|sao)\s+responsav\w+"
+    r"|(?:nao|so)\s+pode(?:m|ra|rao)?|ficam?\s+(?:obrigad|proibid|responsav)\w*|(?:e|sao)\s+responsav\w+"
     r"|(?:se\s+)?responsabilizam?(?:-se)?)\b"
 )
 QUEM_DEVE = re.compile(rf"\b{QUEM}{NO_MEIO}{DEVER}")
@@ -28,7 +28,12 @@ DEVER_DE_QUEM = re.compile(
     r"\b(?:compet(?:e|em|ira)|cab(?:e|em|era)|incumb(?:e|em|ira)|vedad[oa]|proibid[oa]|obrigac(?:ao|oes)"
     rf"|dever(?:es)?|responsabilidade|a\s+cargo|por\s+conta)\s+(?:exclusiva\s+)?(?:as?|aos?|d[aeo]s?)\s+{QUEM}"
 )
-ALGUEM_DEVE = re.compile(r"\bdever(?:a|ao)\b")
+# Obrigações em que o contrato não diz logo quem deve cumprir.
+ALGUEM_DEVE = re.compile(
+    r"\bdever(?:a|ao)\b|\bnao\s+(?:e|sera)\s+permitid|\b(?:e|fica|sera)\s+(?:proibid|vedad)"
+    r"|\bser(?:a|ao)\s+(?:entregue|pag[oa]|feit[oa]|realizad[oa]|devolvid[oa]|concluid[oa]|assinad[oa])s?\b"
+    r".{0,40}\b(?:em ate|no prazo|ate)\b"
+)
 PELO_RESPONSAVEL = re.compile(rf"\bpel[oa]s?\s+{QUEM}")
 PAGAR_MULTA = re.compile(r"\bpag\w+\s+(?:\w+\s+){0,4}multa\b")
 

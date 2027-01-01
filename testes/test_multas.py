@@ -1,7 +1,7 @@
 import unittest
 
 from apoio import contrato
-from regras.multas import achar_multas
+from regras.multas import achar_multas, texto_da_multa
 
 
 def multas(texto):
@@ -22,6 +22,22 @@ class Multas(unittest.TestCase):
 
     def test_juros_antes_da_multa(self):
         self.conferir(multas("Em caso de mora, haverá juros de 1% ao mês e multa de 2%.")[0], 2.0, "%")
+
+    def test_atraso_sem_a_palavra_atraso(self):
+        for frase in (
+            "Não pagando no vencimento, os CONTRATANTES ficam sujeitos à multa de 2%.",
+            "Se a parcela não for paga no dia certo, haverá multa de 2%.",
+        ):
+            with self.subTest(frase):
+                self.conferir(multas(frase)[0], 2.0, "%")
+
+    def test_cancelamento_e_rescisao(self):
+        self.conferir(multas("Se cancelar o serviço, pagará multa de 20% do preço.")[1], 20.0, "%")
+
+    def test_escreve_no_singular(self):
+        self.assertEqual(texto_da_multa(1, "aluguéis"), "1 aluguel")
+        self.assertEqual(texto_da_multa(3, "aluguéis"), "3 aluguéis")
+        self.assertEqual(texto_da_multa(1, "parcelas"), "1 parcela")
 
     def test_rescisao_em_alugueis(self):
         atraso, rescisao = multas("DA RESCISÃO\nA devolução antecipada gera multa de 3 (três) aluguéis, proporcional ao tempo.")

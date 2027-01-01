@@ -77,13 +77,22 @@ def _montar_ficha(nome, contrato, lista):
         if achado.valor is None and not achado.aviso:
             achado.aviso = f"Não encontrei: {CAMPOS[campo]}"
 
+    def prova(*achados):
+        return next((achado.trecho for achado in achados if achado.valor is not None), "")
+
+    provas = {
+        "Valor": prova(valor_total, valor_mensal),
+        "Prazo": prova(vencimento),
+        "Multa": prova(multa_atraso, multa_rescisao),
+        "Rescisão": prova(rescisao),
+    }
     return {
         "arquivo": nome,
         "erro": "",
         "conferir": _juntar_motivos(contrato, achados.values(), partes),
         "partes": [asdict(parte) for parte in partes],
         "obrigacoes": [asdict(obrigacao) for obrigacao in achar_obrigacoes(clausulas)],
-        "clausulas": [asdict(c) for c in conferir_clausulas(clausulas, tipo.valor, partes, lista)],
+        "clausulas": [asdict(c) for c in conferir_clausulas(clausulas, tipo.valor, partes, lista, provas)],
         **{campo: _para_json(achado) for campo, achado in achados.items()},
     }
 
