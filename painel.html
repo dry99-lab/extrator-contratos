@@ -24,7 +24,7 @@
 
   /* --- números que também são filtros: uma faixa só */
   .numeros { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; border-radius: var(--canto); background: var(--painel); }
-  .numeros button { padding: 1.2rem 1.5rem 1.3rem; border: 0; background: none; text-align: left; transition: background .15s; }
+  .numeros button { display: grid; align-content: start; padding: 1.2rem 1.5rem 1.3rem; border: 0; background: none; text-align: left; transition: background .15s; }
   .numeros button:hover:enabled { background: var(--painel-claro); }
   .numeros button:disabled { cursor: default; color: var(--texto-suave); }
   .numeros :focus-visible { outline-offset: -3px; }
@@ -70,6 +70,8 @@
   table { width: 100%; border-collapse: collapse; }
   th { font-weight: 600; text-align: left; }
   #multas th, #multas td { padding: .7rem 1.5rem .7rem 0; vertical-align: top; }
+  #multas { table-layout: fixed; }
+  #multas .detalhe { display: block; }
   #multas thead th { padding-top: 0; color: var(--texto-suave); font-weight: 500; }
   #multas strong { display: block; font-size: 1.15rem; }
   #multas .discreto { display: block; padding: .1rem 0; }
@@ -148,6 +150,7 @@
     .numeros button { padding: .9rem 1rem; }
     .barras button { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
     .colunas .mes { font-size: .78rem; }
+    #multas th, #multas td { padding-right: .8rem; }
     .filtros > * { flex: 1 1 100%; max-width: none !important; }
     /* A tabela vira uma lista: cada contrato ocupa um bloco. */
     #lista thead { display: none; }
@@ -192,6 +195,7 @@
         <thead><tr><th scope="col">Tipo</th><th scope="col">Por atraso</th><th scope="col">Por rescisão</th></tr></thead>
         <tbody></tbody>
       </table></div>
+      <p class="nota" id="nota-multas"></p>
       <p class="nota">“Muito diferente” é o dobro ou mais, ou a metade ou menos, da multa mais comum do tipo.</p>
     </section>
 
@@ -381,7 +385,7 @@
   function montarFicha(ficha, n) {
     const partes = [];
     const urgente = analise.olhar_primeiro.find((item) => item.numero === n);
-    const avisos = [...new Set([...(urgente ? urgente.motivos : []), ...duvidas(ficha).map((item) => item.motivo)])];
+    const avisos = [...new Set([...(urgente ? urgente.motivos : []), ...duvidas(ficha).map((item) => item.motivo.replace(/\.$/, ""))])];
     if (avisos.length) {
       partes.push(criar("section", { class: "duvidas" }, criar("h3", {}, "Confira"),
         criar("ul", {}, ...avisos.map((aviso) => criar("li", {}, aviso)))));
@@ -464,14 +468,15 @@
   achar("#situacao").textContent = "Situação em " + dataBR(analise.hoje) + ". " +
     (naoLidos ? plural(naoLidos, "não foi lido", "não foram lidos") + "." : "Todos foram lidos.");
 
-  for (const [nome, condicao] of [
-    ["vencidos", (f, c) => c.situacao === "vencido"],
-    ["vencem em até 90 dias", (f, c) => c.dias != null && c.dias >= 0 && c.dias <= 90],
-    ["com alguma dúvida", (f) => duvidas(f).length > 0],
-    ["sem alguma cláusula", (f) => faltam(f).length > 0],
+  for (const [nome, um, condicao] of [
+    ["vencidos", "vencido", (f, c) => c.situacao === "vencido"],
+    ["vencem em até 90 dias", "vence em até 90 dias", (f, c) => c.dias != null && c.dias >= 0 && c.dias <= 90],
+    ["com alguma dúvida", "com alguma dúvida", (f) => duvidas(f).length > 0],
+    ["sem alguma cláusula", "sem alguma cláusula", (f) => faltam(f).length > 0],
   ]) {
     const lista = quais(condicao);
-    const botao = criar("button", { "aria-pressed": "false", disabled: lista.length === 0 }, criar("strong", {}, String(lista.length)), nome);
+    const botao = criar("button", { "aria-pressed": "false", disabled: lista.length === 0 },
+      criar("strong", {}, String(lista.length)), lista.length === 1 ? um : nome);
     botao.addEventListener("click", () => filtrar(nome[0].toUpperCase() + nome.slice(1), lista, botao));
     achar("#numeros").append(botao);
   }
@@ -566,16 +571,19 @@
   function celulaDaMulta(linha) {
     const total = linha.com_multa + linha.sem_multa;
     if (linha.valor == null) {
-      return criar("td", {}, criar("span", { class: "nota" }, linha.motivo + ". ", plural(linha.com_multa, "tem", "têm") + " multa, de " + total + "."));
+      const poucos = linha.com_multa < analise.minimo_para_comparar;
+      return criar("td", {}, poucos ? "Poucos para comparar" : "Empate",
+        criar("span", { class: "nota detalhe" }, linha.com_multa + " com multa, de " + total));
     }
     const nome = linha.nome + " muito diferente em " + linha.tipo;
     return criar("td", {},
       criar("strong", {}, multa(linha)),
-      criar("span", { class: "nota" }, "em " + linha.iguais + " de " + linha.com_multa + " com multa",
+      criar("span", { class: "nota detalhe" }, "em " + linha.iguais + " de " + linha.com_multa + " com multa",
         linha.sem_multa ? criar("br") : null, linha.sem_multa ? plural(linha.sem_multa, "sem multa", "sem multa") : null),
       linha.diferentes.length ? criar("button", { class: "discreto", clicar: () => filtrar(nome, linha.diferentes.map((d) => d.numero)) },
         plural(linha.diferentes.length, "muito diferente", "muito diferentes")) : null);
   }
+  achar("#nota-multas").textContent = "Só comparo quando há pelo menos " + analise.minimo_para_comparar + " contratos do mesmo tipo com multa.";
   for (const { tipo } of analise.valores) {
     const linhas = analise.multas.filter((linha) => linha.tipo === tipo);
     achar("#multas tbody").append(criar("tr", {}, criar("th", { scope: "row" }, tipo), ...linhas.map(celulaDaMulta)));

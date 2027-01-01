@@ -157,7 +157,7 @@ def _ler_docx(caminho):
                 dados = parte.read(espaco + 1)
             espaco -= len(dados)
             if espaco < 0:
-                raise ErroDeLeitura(f"O arquivo {caminho.name} é grande demais para comparar.")
+                raise ErroDeLeitura(f"O arquivo {caminho.name} é grande demais para ler.")
             return ElementTree.fromstring(dados)
 
         principais = _achar_ligados(abrir, nomes, "", "officedocument")

@@ -105,6 +105,27 @@ class OlharPrimeiro(unittest.TestCase):
         self.assertIn("10 dias", lista[1]["motivos"][0])
         self.assertIn("Foro", lista[3]["motivos"][0])
 
+    def test_datas_perto_de_hoje_vem_antes(self):
+        """Quem acabou de vencer pede atenção agora; quem venceu há muito tempo pode esperar."""
+        lista = analisar(
+            ficha("venceu faz tempo", vencimento="2024-05-01"),
+            ficha("vence em 45 dias", vencimento="2027-02-14"),
+            ficha("duvida", duvida="Dois valores diferentes"),
+            ficha("venceu há 17 dias", vencimento="2026-12-14"),
+            ficha("vence em 80 dias", vencimento="2027-03-21"),
+            ficha("vence em 5 dias", vencimento="2027-01-05"),
+        )["olhar_primeiro"]
+        self.assertEqual(
+            [item["arquivo"] for item in lista],
+            ["vence em 5 dias", "venceu há 17 dias", "duvida", "vence em 45 dias", "venceu faz tempo"],
+        )
+        self.assertIn("45 dias", lista[3]["motivos"][0])
+
+    def test_motivo_nao_termina_com_ponto(self):
+        """A tela e a planilha juntam os motivos com ponto: um ponto a mais ficaria dobrado."""
+        lista = analisar(ficha("erro", erro="Não encontrei nenhum texto."))["olhar_primeiro"]
+        self.assertEqual(lista[0]["motivos"], ["Não encontrei nenhum texto"])
+
     def test_multa_diferente_entra_na_lista(self):
         iguais = [ficha(f"{n}", multa_rescisao=(3, "aluguéis")) for n in range(5)]
         lista = analisar(*iguais, ficha("alta", multa_rescisao=(12, "aluguéis")))["olhar_primeiro"]

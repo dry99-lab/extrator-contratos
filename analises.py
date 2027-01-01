@@ -12,6 +12,7 @@ from regras.multas import texto_da_multa
 
 SEM_TIPO = "Não identificado"
 MINIMO_PARA_COMPARAR = 5
+VENCEU_HA_POUCO = 90  # dias; quem venceu antes disso vai para o fim de "Olhar primeiro"
 MUITAS_FALTANDO = 3  # com tantas cláusulas faltando, o contrato entra em "Olhar primeiro"
 MULTAS = {"multa_atraso": "Multa por atraso", "multa_rescisao": "Multa por rescisão"}
 # Cada faixa: o nome e até quantos dias ela vai.
@@ -42,6 +43,7 @@ def fazer_analises(fichas, hoje=None):
         "multas": multas,
         "clausulas": _contar_clausulas(lidos),
         "olhar_primeiro": _olhar_primeiro(tabela, multas),
+        "minimo_para_comparar": MINIMO_PARA_COMPARAR,
     }
 
 
@@ -182,14 +184,15 @@ def _olhar_primeiro(tabela, multas):
             motivos.append((0 if contrato.erro else 2, duvida))
         if contrato.situacao != "sem data":
             vencimento = f"{date.fromisoformat(contrato.vencimento):%d/%m/%Y}"
-            if contrato.situacao == "até 30 dias":
+            if contrato.situacao == "vencido":
+                urgencia = 1 if contrato.dias >= -VENCEU_HA_POUCO else 6
+                motivos.append((urgencia, f"Venceu em {vencimento}. Veja se foi renovado ou encerrado"))
+            elif contrato.dias <= 60:
                 quando = "hoje" if contrato.dias == 0 else f"em {contrato.dias:.0f} dia{'s' if contrato.dias > 1 else ''}"
-                motivos.append((1, f"Vence {quando}, em {vencimento}"))
-            elif contrato.situacao == "vencido":
-                motivos.append((5, f"Venceu em {vencimento}. Veja se foi renovado ou encerrado"))
-        motivos += [(3, motivo) for motivo in fora_do_comum.get(contrato.numero, [])]
+                motivos.append((1 if contrato.dias <= 30 else 3, f"Vence {quando}, em {vencimento}"))
+        motivos += [(4, motivo) for motivo in fora_do_comum.get(contrato.numero, [])]
         if len(contrato.faltam) >= MUITAS_FALTANDO:
-            motivos.append((4, f"Faltam {len(contrato.faltam)} cláusulas: {', '.join(contrato.faltam)}"))
+            motivos.append((5, f"Faltam {len(contrato.faltam)} cláusulas: {', '.join(contrato.faltam)}"))
         if motivos:
             motivos.sort(key=lambda motivo: motivo[0])
             lista.append(
@@ -197,7 +200,14 @@ def _olhar_primeiro(tabela, multas):
                     "numero": contrato.numero,
                     "arquivo": contrato.arquivo,
                     "urgencia": motivos[0][0],
-                    "motivos": [texto for _, texto in motivos],
+                    "dias": abs(contrato.dias) if contrato.situacao != "sem data" else 0,
+                    "motivos": [texto.rstrip(".") for _, texto in motivos],
                 }
             )
-    return sorted(lista, key=lambda item: (item["urgencia"], -len(item["motivos"]), item["numero"]))
+    # Com a mesma urgência, vem antes a data mais perto de hoje e, depois, quem tem mais motivos.
+    def ordem(item):
+        perto = item["dias"] if item["urgencia"] in (1, 3, 6) else 0
+        return (item["urgencia"], perto, -len(item["motivos"]), item["numero"])
+
+    lista.sort(key=ordem)
+    return [{nome: item[nome] for nome in ("numero", "arquivo", "urgencia", "motivos")} for item in lista]
